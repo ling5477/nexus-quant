@@ -73,7 +73,7 @@ public final class OkxDemoBalanceService {
                     return unavailable(accountId, ERROR, "RATE_LIMITED");
                 }
                 try {
-                    return executor.withVerifiedDemoCredential(ownerId, accountId, credentialId,
+                    return executor.withVerifiedDemoCredential(ownerId, accountId, credentialId, credentialPolicy.maximumProbeAge(),
                             session -> read(session, ownerId, accountId, credentialId, kill));
                 } finally {
                     nextRead = System.nanoTime() + READ_COOLDOWN_NANOS;

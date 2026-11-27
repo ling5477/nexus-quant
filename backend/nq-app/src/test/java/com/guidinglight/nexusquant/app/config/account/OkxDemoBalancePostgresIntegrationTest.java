@@ -21,15 +21,20 @@ import com.guidinglight.nexusquant.common.tenant.TenantIdentity;
 import com.guidinglight.nexusquant.common.tenant.TenantKind;
 import com.guidinglight.nexusquant.livecontrol.deployment.policy.ScopedCredentialCapabilityPolicy;
 import com.guidinglight.nexusquant.risk.service.KillSwitchService;
+import com.guidinglight.nexusquant.tenant.infra.jdbc.TenantTransactionManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +69,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static com.guidinglight.nexusquant.adapter.okx.privateread.transport.LoopbackOkxDemoFixture.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -223,6 +229,87 @@ class OkxDemoBalancePostgresIntegrationTest {
     }
 
     @Test
+    void demoJitUsesItsPostgresClockAndRejectsExpiredProofBeforeDecryption() {
+        // 独立数据库内仅为该运行角色、该测试事务提供可推进的时钟。
+        db.admin.execute("CREATE SCHEMA demo_balance_test_clock");
+        db.admin.execute("""
+                CREATE FUNCTION demo_balance_test_clock.clock_timestamp() RETURNS timestamptz
+                LANGUAGE sql VOLATILE AS 'SELECT current_setting(''nq.demo_jit_test_time'')::timestamptz'
+                """);
+        db.admin.execute("GRANT USAGE ON SCHEMA demo_balance_test_clock TO " + db.runtime);
+        var atLimit = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        var pastLimit = atLimit.plusMillis(1);
+        var originalProof = db.admin.queryForObject(
+                "SELECT last_permission_probe_at FROM exchange_account_credentials WHERE credential_id=?", Timestamp.class, credential);
+        db.admin.update("UPDATE exchange_account_credentials SET last_permission_probe_at=? WHERE credential_id=?",
+                Timestamp.from(atLimit.minusSeconds(3600)), credential);
+        try {
+            var before = businessState();
+            var decryptRows = new ArrayList<Integer>();
+            var atBoundary = readWithJitClock(atLimit, atLimit, decryptRows);
+            assertEquals(OkxDemoBalanceObservation.Status.AVAILABLE, atBoundary.status(), atBoundary.reason());
+            assertEquals(List.of(1), decryptRows);
+            assertCalls(CONFIG, BALANCE);
+
+            fake.clear();
+            decryptRows.clear();
+            var staleAtInitialCheck = readWithJitClock(pastLimit, pastLimit, decryptRows);
+            assertDeniedWithoutBalance(staleAtInitialCheck, "PERMISSION_PROBE_STALE");
+            assertTrue(decryptRows.isEmpty());
+            assertCalls();
+
+            var expiredBeforeDecrypt = readWithJitClock(atLimit, pastLimit, decryptRows);
+            assertDeniedWithoutBalance(expiredBeforeDecrypt, "PERMISSION_BLOCKED");
+            assertEquals(List.of(0), decryptRows, "PG 解密查询必须返回零行且不得尝试另一条凭证");
+            assertCalls();
+            assertEquals(before, businessState());
+        } finally {
+            db.admin.update("UPDATE exchange_account_credentials SET last_permission_probe_at=? WHERE credential_id=?",
+                    originalProof, credential);
+        }
+    }
+
+    private OkxDemoBalanceObservation readWithJitClock(Instant initial, Instant decryptTime, List<Integer> decryptRows) {
+        var tenantJdbc = db.jdbc();
+        var checkpoint = new JdbcTemplate() {
+            @Override public <T> T queryForObject(String sql, Class<T> type, Object... args) {
+                return tenantJdbc.queryForObject(sql, type, args);
+            }
+
+            @Override public <T> List<T> queryForList(String sql, Class<T> type, Object... args) {
+                assertTrue(sql.contains("pgp_sym_decrypt("));
+                assertEquals(initial, tenantJdbc.queryForObject("SELECT clock_timestamp()", Timestamp.class).toInstant());
+                setJitClock(tenantJdbc, decryptTime);
+                var rows = tenantJdbc.queryForList(sql, type, args);
+                decryptRows.add(rows.size());
+                return rows;
+            }
+        };
+        var transaction = new TransactionTemplate(new TenantTransactionManager(db.runtimeDataSource()));
+        return as(owner, () -> transaction.execute(status -> {
+            tenantJdbc.execute("SET LOCAL search_path TO demo_balance_test_clock, pg_catalog, public");
+            setJitClock(tenantJdbc, initial);
+            var clock = Clock.fixed(initial, ZoneOffset.UTC);
+            var executor = new JdbcOkxPrivateCredentialExecutor(checkpoint, mapper, MASTER_KEY,
+                    fake.transport(mapper, clock, Duration.ofSeconds(2)));
+            var service = new OkxDemoBalanceService(accounts, credentials, executor,
+                    new ScopedCredentialCapabilityPolicy(Duration.ofHours(1)), kill, () -> true, clock, IP);
+            return service.observe(owner.userId(), account, credential);
+        }));
+    }
+
+    private static void setJitClock(JdbcTemplate jdbc, Instant now) {
+        jdbc.queryForObject("SELECT set_config('nq.demo_jit_test_time', ?, true)", String.class, now.toString());
+    }
+
+    private static void assertDeniedWithoutBalance(OkxDemoBalanceObservation observation, String reason) {
+        assertEquals(OkxDemoBalanceObservation.Status.DENIED, observation.status());
+        assertEquals(reason, observation.reason());
+        assertTrue(observation.balances().isEmpty());
+        assertNull(observation.observedAt());
+    }
+
+    @Test
     void killChangeAfterConfigPreventsBalanceAndPermissionChangePreventsDisclosure() {
         fake.configuration = new Reply(200, CONFIG_JSON, () -> setKill("ENGAGED"));
         assertEquals("KILL_SWITCH_CHANGED", read(() -> true).reason());
@@ -268,6 +355,81 @@ class OkxDemoBalancePostgresIntegrationTest {
         });
         assertEquals("NETWORK_TIMEOUT", read(() -> true).reason());
         assertCalls(CONFIG, BALANCE);
+    }
+
+    @Test
+    void bodyDeadlineCancelsLoopbackIoClearsCredentialAndAllowsAnotherRead() throws Exception {
+        var before = businessState();
+        var service = reader(() -> true);
+        var slowBody = new ChunkedBody(Duration.ofMillis(300));
+        fake.balance = new Reply(200, BALANCE_JSON + " ".repeat(16 * 1024), slowBody);
+        var timedOut = as(owner, () -> service.observe(owner.userId(), account, credential));
+        assertEquals(OkxDemoBalanceObservation.Status.ERROR, timedOut.status());
+        assertEquals("NETWORK_TIMEOUT", timedOut.reason());
+        assertNull(timedOut.observedAt());
+        assertTrue(timedOut.balances().isEmpty());
+        assertTrue(slowBody.firstChunkSent(), "必须已经发送响应头和首块");
+        assertTrue(slowBody.peerDisconnected(), "服务端下一次写入必须观察到客户端取消");
+        assertTrue(fake.allCredentialBuffersCleared());
+        assertCalls(CONFIG, BALANCE);
+        assertEquals(before, businessState());
+
+        TimeUnit.MILLISECONDS.sleep(1100);
+        var completeBody = new ChunkedBody(Duration.ofMillis(10));
+        fake.balance = new Reply(200, BALANCE_JSON + " ".repeat(2048), completeBody);
+        var recovered = as(owner, () -> service.observe(owner.userId(), account, credential));
+        assertEquals(OkxDemoBalanceObservation.Status.AVAILABLE, recovered.status(), recovered.reason());
+        assertEquals(EXACT_TOTAL, recovered.balances().getFirst().total());
+        assertTrue(completeBody.firstChunkSent());
+        assertFalse(completeBody.peerDisconnected());
+        assertTrue(fake.allCredentialBuffersCleared());
+        assertCalls(CONFIG, BALANCE, CONFIG, BALANCE);
+        assertEquals(before, businessState());
+        assertEquals("ENGAGED", kill.snapshot().status().name());
+    }
+
+    @Test
+    void refusesOversizedChunkedBalanceWithoutPublishingFacts() {
+        var before = businessState();
+        var chunks = new ChunkedBody(Duration.ZERO);
+        fake.balance = new Reply(200, BALANCE_JSON + " ".repeat(257 * 1024), chunks);
+        var result = read(() -> true);
+        assertEquals(OkxDemoBalanceObservation.Status.UNKNOWN, result.status(), result.reason());
+        assertEquals("RESPONSE_TOO_LARGE", result.reason());
+        assertNull(result.observedAt());
+        assertTrue(result.balances().isEmpty());
+        assertTrue(fake.allCredentialBuffersCleared());
+        assertCalls(CONFIG, BALANCE);
+        assertEquals(before, businessState());
+    }
+
+    @Test
+    void rejectsWrongJsonTypesWithoutPublishingAnyRow() {
+        var before = businessState();
+        var valid = """
+                {"ccy":"USDT","cashBal":"1.00","availBal":"1.00","frozenBal":"0","uTime":"1750000000000"}
+                """;
+        var btc = valid.replace("USDT", "BTC");
+        var badCurrency = btc.replace("\"BTC\"", "42");
+        var badTime = btc.replace("\"1750000000000\"", "123456");
+        for (String details : List.of(badCurrency, badTime, valid + "," + badCurrency, valid + "," + badTime)) {
+            fake.clear();
+            fake.balance = new Reply(200, "{\"code\":\"0\",\"data\":[{\"details\":[" + details + "]}]}");
+            var result = read(() -> true);
+            assertEquals(OkxDemoBalanceObservation.Status.UNKNOWN, result.status(), result.reason());
+            assertEquals("INCOMPLETE_RESPONSE", result.reason());
+            assertTrue(result.balances().isEmpty());
+            assertNull(result.observedAt());
+            assertCalls(CONFIG, BALANCE);
+            assertEquals(before, businessState());
+        }
+        fake.clear();
+        fake.balance = new Reply(200, "{\"code\":\"0\",\"data\":[{\"details\":[" + valid + "]}]}");
+        var result = read(() -> true);
+        assertEquals(OkxDemoBalanceObservation.Status.AVAILABLE, result.status(), result.reason());
+        assertEquals("1.00", result.balances().getFirst().total());
+        assertCalls(CONFIG, BALANCE);
+        assertEquals(before, businessState());
     }
 
     @Test

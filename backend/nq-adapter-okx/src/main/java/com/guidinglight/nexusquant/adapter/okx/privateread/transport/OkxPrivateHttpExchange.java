@@ -2,6 +2,7 @@ package com.guidinglight.nexusquant.adapter.okx.privateread.transport;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Map;
 
@@ -12,6 +13,19 @@ import java.util.Map;
 interface OkxPrivateHttpExchange {
 
     Response get(URI uri, Map<String, String> headers, Duration timeout) throws IOException, InterruptedException;
+
+    default Response getWithinDeadline(URI uri, Map<String, String> headers, long deadlineNanos)
+            throws IOException, InterruptedException {
+        return get(uri, headers, remainingBudget(deadlineNanos));
+    }
+
+    static Duration remainingBudget(long deadlineNanos) throws HttpTimeoutException {
+        long remaining = deadlineNanos - System.nanoTime();
+        if (remaining <= 0) {
+            throw new HttpTimeoutException("OKX request deadline exceeded");
+        }
+        return Duration.ofNanos(remaining);
+    }
 
     default Response get(
             URI uri,

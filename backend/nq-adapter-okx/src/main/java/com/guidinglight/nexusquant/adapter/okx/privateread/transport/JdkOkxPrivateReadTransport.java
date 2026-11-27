@@ -47,8 +47,11 @@ import java.util.Set;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 import java.util.Arrays;
 import java.util.function.Supplier;
@@ -195,6 +198,8 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         if (!concurrency.tryAcquire()) {
             throw new OkxPrivateReadException(OkxPrivateReadError.RATE_LIMITED);
         }
+        boolean demo = isDemoBalanceRead(request.operation(), environment);
+        long deadlineNanos = System.nanoTime() + requestTimeout.toNanos();
         try (OkxPrivateRequestSigner.SignedHeaders signed = signer.sign(request, credential)) {
             if (environment.simulatedTradingHeader()) {
                 signed.values().put("x-simulated-trading", "1");
@@ -205,7 +210,9 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
                     || uri.getPort() != -1) {
                 throw new OkxPrivateReadException(OkxPrivateReadError.ENVIRONMENT_MISMATCH);
             }
-            OkxPrivateHttpExchange.Response response = exchange.get(uri, signed.values(), requestTimeout);
+            OkxPrivateHttpExchange.Response response = demo
+                    ? exchange.getWithinDeadline(uri, signed.values(), deadlineNanos)
+                    : exchange.get(uri, signed.values(), requestTimeout);
             byte[] responseBody = response.body();
             try {
                 if (response.statusCode() >= 300 && response.statusCode() < 400) {
@@ -232,7 +239,11 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
                 if (responseBody.length > MAX_RESPONSE_BYTES) {
                     throw new OkxPrivateReadException(OkxPrivateReadError.RESPONSE_TOO_LARGE);
                 }
-                return parse(request, responseBody, environment);
+                var result = parse(request, responseBody, environment);
+                if (demo) {
+                    OkxPrivateHttpExchange.remainingBudget(deadlineNanos);
+                }
+                return result;
             } finally {
                 if (responseBody != null) {
                     Arrays.fill(responseBody, (byte) 0);
@@ -259,9 +270,7 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
             OkxPrivateReadRequest request, byte[] payload, OkxPrivateEnvironment environment) {
         try {
             OkxPrivateReadOperation operation = request.operation();
-            boolean demo = environment == OkxPrivateEnvironment.DEMO
-                    && (operation == OkxPrivateReadOperation.OKX_ACCOUNT_CONFIGURATION_READ
-                        || operation == OkxPrivateReadOperation.OKX_ALL_ACCOUNT_BALANCES_READ);
+            boolean demo = isDemoBalanceRead(operation, environment);
             // 重复字段或尾随 JSON 可能隐藏额外权限或余额，必须在形成事实前整体拒绝。
             boolean strict = demo || operation == OkxPrivateReadOperation.OKX_ACCOUNT_POSITIONS_READ;
             JsonNode root = strict
@@ -310,6 +319,12 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
             // Jackson cause 可能携带 raw provider body 片段，只向上传递固定内部分类。
             throw new OkxPrivateReadException(OkxPrivateReadError.RESPONSE_PARSE_FAILED);
         }
+    }
+
+    private static boolean isDemoBalanceRead(OkxPrivateReadOperation operation, OkxPrivateEnvironment environment) {
+        return environment == OkxPrivateEnvironment.DEMO
+                && (operation == OkxPrivateReadOperation.OKX_ACCOUNT_CONFIGURATION_READ
+                    || operation == OkxPrivateReadOperation.OKX_ALL_ACCOUNT_BALANCES_READ);
     }
 
     private OkxPrivateReadResult parseConfiguration(JsonNode row, OkxPrivateReadRequest request, boolean demo) {
@@ -388,6 +403,10 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         List<OkxPrivateBalanceFact> balances = new ArrayList<>();
         Set<String> seen = new java.util.HashSet<>();
         for (JsonNode detail : details) {
+            if (demo && (!detail.path("ccy").isTextual() || !detail.path("uTime").isTextual())) {
+                complete = false;
+                break;
+            }
             String currency = text(detail, "ccy");
             BigDecimal total = balanceDecimal(detail, "cashBal", demo);
             BigDecimal available = balanceDecimal(detail, "availBal", demo);
@@ -594,12 +613,20 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         };
     }
 
-    private static OkxPrivateHttpExchange jdkExchange(Duration connectTimeout) {
+    static OkxPrivateHttpExchange jdkExchange(Duration connectTimeout) {
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         return new OkxPrivateHttpExchange() {
+            @Override
+            public Response getWithinDeadline(URI uri, Map<String, String> headers, long deadlineNanos)
+                    throws IOException, InterruptedException {
+                var request = HttpRequest.newBuilder(uri).timeout(OkxPrivateHttpExchange.remainingBudget(deadlineNanos)).GET();
+                headers.forEach(request::header);
+                return sendWithinDeadline(client, request.build(), deadlineNanos);
+            }
+
             @Override
             public Response get(URI uri, Map<String, String> headers, Duration timeout)
                     throws IOException, InterruptedException {
@@ -645,6 +672,33 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         HttpResponse<byte[]> response = client.send(
                 builder.build(), ignored -> new LimitedBodySubscriber(maximumResponseBytes));
         return new OkxPrivateHttpExchange.Response(response.statusCode(), response.body());
+    }
+
+    private static OkxPrivateHttpExchange.Response sendWithinDeadline(
+            HttpClient client, HttpRequest request, long deadlineNanos
+    ) throws IOException, InterruptedException {
+        OkxPrivateHttpExchange.remainingBudget(deadlineNanos);
+        var subscriber = new LimitedBodySubscriber(MAX_RESPONSE_BYTES);
+        // JDK 请求超时只覆盖到响应头，消费响应体也必须使用同一个截止时间。
+        var exchange = client.sendAsync(request, ignored -> subscriber);
+        try {
+            var response = exchange.get(OkxPrivateHttpExchange.remainingBudget(deadlineNanos).toNanos(), TimeUnit.NANOSECONDS);
+            return new OkxPrivateHttpExchange.Response(response.statusCode(), response.body());
+        } catch (TimeoutException | HttpTimeoutException ex) {
+            exchange.cancel(true);
+            subscriber.cancel();
+            throw new HttpTimeoutException("OKX request deadline exceeded");
+        } catch (InterruptedException ex) {
+            exchange.cancel(true);
+            subscriber.cancel();
+            throw ex;
+        } catch (ExecutionException ex) {
+            subscriber.cancel();
+            if (ex.getCause() instanceof IOException failure) {
+                throw failure;
+            }
+            throw new IOException("OKX request failed", ex.getCause());
+        }
     }
 
     private <T> T withPermit(Supplier<T> operation) {
@@ -767,13 +821,20 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         }
 
         @Override
-        public void onSubscribe(Flow.Subscription subscription) {
+        public synchronized void onSubscribe(Flow.Subscription subscription) {
+            if (body.isDone()) {
+                subscription.cancel();
+                return;
+            }
             this.subscription = subscription;
             subscription.request(1);
         }
 
         @Override
-        public void onNext(List<ByteBuffer> buffers) {
+        public synchronized void onNext(List<ByteBuffer> buffers) {
+            if (body.isDone()) {
+                return;
+            }
             try {
                 for (ByteBuffer buffer : buffers) {
                     int size = buffer.remaining();
@@ -796,16 +857,35 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         }
 
         @Override
-        public void onError(Throwable throwable) {
+        public synchronized void onError(Throwable throwable) {
             Arrays.fill(buffer, (byte) 0);
             body.completeExceptionally(throwable);
         }
 
         @Override
-        public void onComplete() {
+        public synchronized void onComplete() {
+            if (body.isDone()) {
+                return;
+            }
             byte[] result = Arrays.copyOf(buffer, received);
             Arrays.fill(buffer, (byte) 0);
             body.complete(result);
+        }
+
+        void cancel() {
+            Flow.Subscription active;
+            synchronized (this) {
+                Arrays.fill(buffer, (byte) 0);
+                if (body.isDone() && !body.isCompletedExceptionally()) {
+                    Arrays.fill(body.join(), (byte) 0);
+                } else {
+                    body.cancel(false);
+                }
+                active = subscription;
+            }
+            if (active != null) {
+                active.cancel();
+            }
         }
     }
 
