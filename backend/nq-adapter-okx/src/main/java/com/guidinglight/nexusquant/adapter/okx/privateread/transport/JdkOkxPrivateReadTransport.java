@@ -232,7 +232,7 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
                 if (responseBody.length > MAX_RESPONSE_BYTES) {
                     throw new OkxPrivateReadException(OkxPrivateReadError.RESPONSE_TOO_LARGE);
                 }
-                return parse(request, responseBody);
+                return parse(request, responseBody, environment);
             } finally {
                 if (responseBody != null) {
                     Arrays.fill(responseBody, (byte) 0);
@@ -255,22 +255,29 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         }
     }
 
-    private OkxPrivateReadResult parse(OkxPrivateReadRequest request, byte[] payload) {
+    private OkxPrivateReadResult parse(
+            OkxPrivateReadRequest request, byte[] payload, OkxPrivateEnvironment environment) {
         try {
             OkxPrivateReadOperation operation = request.operation();
-            // 仓位响应中的重复字段或尾随 JSON 可能隐藏非零仓位，必须在形成事实前整体拒绝。
-            JsonNode root = operation == OkxPrivateReadOperation.OKX_ACCOUNT_POSITIONS_READ
+            boolean demo = environment == OkxPrivateEnvironment.DEMO
+                    && (operation == OkxPrivateReadOperation.OKX_ACCOUNT_CONFIGURATION_READ
+                        || operation == OkxPrivateReadOperation.OKX_ALL_ACCOUNT_BALANCES_READ);
+            // 重复字段或尾随 JSON 可能隐藏额外权限或余额，必须在形成事实前整体拒绝。
+            boolean strict = demo || operation == OkxPrivateReadOperation.OKX_ACCOUNT_POSITIONS_READ;
+            JsonNode root = strict
                     ? objectMapper.readerFor(JsonNode.class)
                             .with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY,
                                     DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                             .readValue(payload)
                     : objectMapper.readTree(payload);
-            if (operation == OkxPrivateReadOperation.OKX_ACCOUNT_POSITIONS_READ
-                    && (root == null || !root.isObject() || !root.path("code").isTextual())) {
+            if (strict && (root == null || !root.isObject() || !root.path("code").isTextual())) {
                 throw new OkxPrivateReadException(OkxPrivateReadError.RESPONSE_CONTRACT_MISMATCH);
             }
             String providerCode = text(root, "code");
             if (!"0".equals(providerCode)) {
+                if (demo && "50101".equals(providerCode)) {
+                    throw new OkxPrivateReadException(OkxPrivateReadError.ENVIRONMENT_MISMATCH);
+                }
                 throw new OkxPrivateReadException(providerError(providerCode));
             }
             JsonNode data = root.path("data");
@@ -291,12 +298,12 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
                 return result(operation, Set.of(), 0, false, List.of(), List.of());
             }
             if (operation == OkxPrivateReadOperation.OKX_ACCOUNT_CONFIGURATION_READ) {
-                return parseConfiguration(data.get(0), request);
+                return parseConfiguration(data.get(0), request, demo);
             }
             if (operation == OkxPrivateReadOperation.OKX_SPOT_ACCOUNT_FEE_READ) {
                 return parseFee(data.get(0), request);
             }
-            return parseBalance(data.get(0), request);
+            return parseBalance(data.get(0), request, demo);
         } catch (OkxPrivateReadException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -305,17 +312,20 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         }
     }
 
-    private OkxPrivateReadResult parseConfiguration(JsonNode row, OkxPrivateReadRequest request) {
+    private OkxPrivateReadResult parseConfiguration(JsonNode row, OkxPrivateReadRequest request, boolean demo) {
         OkxPrivateReadOperation operation = request.operation();
         String permissionText = text(row, "perm");
         if (permissionText == null || permissionText.isBlank()) {
             return new OkxPrivateReadResult(operation, Set.of(), 0, false);
         }
         Set<String> permissions = new LinkedHashSet<>();
-        for (String token : permissionText.split(",")) {
+        for (String token : permissionText.split(",", demo ? -1 : 0)) {
             String normalized = token.trim().toUpperCase(Locale.ROOT).replace('-', '_');
+            if (demo && normalized.isBlank()) {
+                return new OkxPrivateReadResult(operation, Set.of(), 0, false);
+            }
             if (!normalized.isBlank()) {
-                permissions.add(normalized);
+                permissions.add(demo && "READ".equals(normalized) ? "READ_ONLY" : normalized);
             }
         }
         // OKX 以空字符串表示当前 API key 未绑定 IP。这里只保留布尔事实，绝不把 allowlist 内容带出 transport。
@@ -365,10 +375,13 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         return matched ? OkxIpAllowlistStatus.MATCHED : OkxIpAllowlistStatus.MISMATCHED;
     }
 
-    private OkxPrivateReadResult parseBalance(JsonNode row, OkxPrivateReadRequest request) {
+    private OkxPrivateReadResult parseBalance(JsonNode row, OkxPrivateReadRequest request, boolean demo) {
         OkxPrivateReadOperation operation = request.operation();
         JsonNode details = row.path("details");
         if (!details.isArray()) {
+            return result(operation, Set.of(), 0, false, List.of(), List.of());
+        }
+        if (demo && (details.isEmpty() || details.size() > 100)) {
             return result(operation, Set.of(), 0, false, List.of(), List.of());
         }
         boolean complete = !details.isEmpty() && details.size() <= 100;
@@ -376,15 +389,15 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         Set<String> seen = new java.util.HashSet<>();
         for (JsonNode detail : details) {
             String currency = text(detail, "ccy");
-            BigDecimal total = decimal(text(detail, "cashBal"));
-            BigDecimal available = decimal(text(detail, "availBal"));
-            BigDecimal frozen = decimal(text(detail, "frozenBal"));
+            BigDecimal total = balanceDecimal(detail, "cashBal", demo);
+            BigDecimal available = balanceDecimal(detail, "availBal", demo);
+            BigDecimal frozen = balanceDecimal(detail, "frozenBal", demo);
             Instant updatedAt = epochMillis(text(detail, "uTime"));
             if (!validCurrency(currency)
                     || (operation != OkxPrivateReadOperation.OKX_ALL_ACCOUNT_BALANCES_READ
                             && !request.currencies().contains(currency))
                     || !seen.add(currency) || total == null || available == null || frozen == null
-                    || updatedAt == null) {
+                    || updatedAt == null || (demo && !updatedAt.isAfter(Instant.EPOCH))) {
                 complete = false;
                 break;
             }
@@ -393,6 +406,15 @@ public final class JdkOkxPrivateReadTransport implements OkxPrivateRealTransport
         return new OkxPrivateReadResult(operation, Set.of(), details.size(),
                 complete, List.of(), List.of(), false, OkxIpAllowlistStatus.NOT_CHECKED,
                 clock.instant(), null, complete ? balances : List.of(), null);
+    }
+
+    private static BigDecimal balanceDecimal(JsonNode row, String field, boolean demo) {
+        var value = text(row, field);
+        // Demo 使用 OKX 十进制字符串。拒绝 JSON 浮点值和指数，避免精度损失及异常展开。
+        if (demo && (!row.path(field).isTextual() || value == null || !value.matches("[0-9]{1,64}(\\.[0-9]{1,18})?"))) {
+            return null;
+        }
+        return decimal(value);
     }
 
     private OkxPrivateReadResult parseFee(JsonNode row, OkxPrivateReadRequest request) {

@@ -14,15 +14,19 @@ import com.guidinglight.nexusquant.adapter.okx.privateread.error.OkxPrivateReadE
 import com.guidinglight.nexusquant.adapter.okx.privateread.model.OkxPrivateReadOperation;
 import com.guidinglight.nexusquant.adapter.okx.privateread.model.OkxPrivateReadRequest;
 import com.guidinglight.nexusquant.adapter.okx.privateread.model.OkxPrivateReadResult;
+import com.guidinglight.nexusquant.risk.domain.model.KillSwitchSnapshot;
+import com.guidinglight.nexusquant.risk.domain.model.KillSwitchStatus;
+import com.guidinglight.nexusquant.risk.service.KillSwitchService;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
- * 受控 OKX production account/config permission probe。
+ * 受控 OKX account/config 权限探测；每个实例绑定单一账户环境。
  *
  * <p>唯一网络能力由 typed request 固定为 GET /api/v5/account/config。凭证只在
  * {@link JdbcOkxPrivateCredentialExecutor} 的同步 callback 内解密和使用；本类不接收、记录或返回
@@ -36,6 +40,9 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
     private final String expectedIp;
     private final CredentialPermissionExpectation permissionExpectation;
     private final Clock clock;
+    private final OkxPrivateEnvironment environment;
+    private final BooleanSupplier demoOutboundAllowed;
+    private final KillSwitchService demoKillSwitch;
 
     public OkxRealReadonlyPermissionProbePort(
             OkxPrivateCredentialExecutor credentialExecutor,
@@ -51,6 +58,23 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
             CredentialPermissionExpectation permissionExpectation,
             Clock clock
     ) {
+        this(credentialExecutor, expectedIp, permissionExpectation, clock,
+                OkxPrivateEnvironment.PRODUCTION, null, null);
+    }
+
+    public static OkxRealReadonlyPermissionProbePort demo(
+            JdbcOkxPrivateCredentialExecutor executor, String expectedIp, Clock clock,
+            BooleanSupplier outboundAllowed, KillSwitchService killSwitch) {
+        return new OkxRealReadonlyPermissionProbePort(executor, expectedIp,
+                CredentialPermissionExpectation.READ_ONLY_DIAGNOSTIC, clock,
+                OkxPrivateEnvironment.DEMO, Objects.requireNonNull(outboundAllowed), Objects.requireNonNull(killSwitch));
+    }
+
+    private OkxRealReadonlyPermissionProbePort(
+            OkxPrivateCredentialExecutor credentialExecutor, String expectedIp,
+            CredentialPermissionExpectation permissionExpectation, Clock clock,
+            OkxPrivateEnvironment environment, BooleanSupplier demoOutboundAllowed, KillSwitchService demoKillSwitch
+    ) {
         this.credentialExecutor = Objects.requireNonNull(credentialExecutor, "credentialExecutor must not be null");
         this.expectedIp = OkxIpAddressNormalizer.normalizeLiteral(expectedIp);
         this.permissionExpectation = Objects.requireNonNull(
@@ -58,6 +82,9 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
                 "permissionExpectation must not be null"
         );
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
+        this.environment = environment;
+        this.demoOutboundAllowed = demoOutboundAllowed;
+        this.demoKillSwitch = demoKillSwitch;
     }
 
     public CredentialPermissionExpectation permissionExpectation() {
@@ -66,7 +93,7 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
 
     @Override
     public boolean supportsControlledLiveReadOnlyProbe() {
-        return true;
+        return environment == OkxPrivateEnvironment.PRODUCTION;
     }
 
     @Override
@@ -77,14 +104,16 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
             return failed(request, "REQUEST_SCOPE_BLOCKED", "UNKNOWN", false, requestId, startedAt);
         }
         try {
-            OkxPrivateReadResult observed = credentialExecutor.withActiveCredential(
+            OkxPrivateReadResult observed = environment == OkxPrivateEnvironment.DEMO
+                    ? readDemoConfiguration(request)
+                    : credentialExecutor.withActiveCredential(
                     request.ownerUserId(),
                     request.accountId(),
                     request.credentialId(),
                     request.credentialType(),
                     session -> session.execute(
                             OkxPrivateReadRequest.accountConfiguration(expectedIp),
-                            OkxPrivateEnvironment.PRODUCTION
+                            environment
                     )
             );
             return classify(request, observed, requestId, startedAt);
@@ -93,6 +122,32 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
         } catch (RuntimeException ex) {
             return failed(request, "INTERNAL_PROBE_FAILURE", "UNKNOWN", false, requestId, startedAt);
         }
+    }
+
+    private OkxPrivateReadResult readDemoConfiguration(ExchangeCredentialPermissionProbeRequest request) {
+        if (!demoOutboundAllowed.getAsBoolean()) {
+            throw new OkxPrivateReadException(OkxPrivateReadError.PERMISSION_BLOCKED);
+        }
+        var kill = demoKillSwitch.snapshot();
+        if (kill.status() != KillSwitchStatus.ENGAGED) {
+            throw new OkxPrivateReadException(OkxPrivateReadError.PERMISSION_BLOCKED);
+        }
+        Runnable validate = () -> {
+            if (!demoOutboundAllowed.getAsBoolean() || !sameEngagedKill(kill, demoKillSwitch.snapshot())) {
+                throw new OkxPrivateReadException(OkxPrivateReadError.PERMISSION_BLOCKED);
+            }
+        };
+        var result = ((JdbcOkxPrivateCredentialExecutor) credentialExecutor).readDemoPermissionConfiguration(
+                request.ownerUserId(), request.accountId(), request.credentialId(), expectedIp, validate);
+        validate.run();
+        return result;
+    }
+
+    private static boolean sameEngagedKill(
+            KillSwitchSnapshot expected, KillSwitchSnapshot current) {
+        return current.status() == KillSwitchStatus.ENGAGED && current.scope() == expected.scope()
+                && current.version() == expected.version() && Objects.equals(current.updatedAt(), expected.updatedAt())
+                && Objects.equals(current.source(), expected.source());
     }
 
     private ExchangeCredentialPermissionProbeResult classify(
@@ -203,7 +258,7 @@ public final class OkxRealReadonlyPermissionProbePort implements ExchangeCredent
                 && request.accountId() != null && request.accountId() > 0
                 && request.credentialId() != null && request.credentialId() > 0
                 && "OKX".equalsIgnoreCase(request.exchange())
-                && "LIVE".equalsIgnoreCase(request.tradeEnv())
+                && environment.accountTradeEnvironment().equalsIgnoreCase(request.tradeEnv())
                 && JdbcOkxPrivateCredentialExecutor.OKX_API_V5.equals(request.credentialType())
                 && request.permissionExpectation() == permissionExpectation
                 && request.dryRun();

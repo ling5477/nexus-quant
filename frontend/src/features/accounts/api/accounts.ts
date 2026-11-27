@@ -2,12 +2,33 @@ import {apiClient} from '@/api/client';
 import {accountCommandsApi} from './commands';
 import type {
     CreateExchangeAccountRequest,
+    OkxDemoBalanceObservation,
+    ExchangeAccountActiveCredentialResponse,
     ExchangeAccountDetail,
     ExchangeAccountSummary,
     UpdateExchangeAccountRequest,
 } from '@/features/accounts/types/accounts';
 
 export const accountsApi = {
+    async activeOkxCredential(accountId: number, signal: AbortSignal) {
+        const {data} = await apiClient.get<ExchangeAccountActiveCredentialResponse>(
+            `/exchange-accounts/${accountId}/credentials/active`,
+            {params: {credentialType: 'OKX_API_V5'}, signal},
+        );
+        return data.activeCredential;
+    },
+
+    async observeDemoBalances(accountId: number, credentialId: number, signal: AbortSignal) {
+        const {data} = await apiClient.get<OkxDemoBalanceObservation>(
+            `/exchange-accounts/${accountId}/credentials/${credentialId}/demo-balances`,
+            {signal, validateStatus: (status) => status === 200 || status === 404},
+        );
+        if (data?.source !== 'OKX_DEMO_ACCOUNT_BALANCE' || data.exchangeAccountId !== accountId) {
+            throw new Error('INVALID_RESPONSE');
+        }
+        return data;
+    },
+
     async list(): Promise<ExchangeAccountSummary[]> {
         const {data} = await apiClient.get<ExchangeAccountSummary[]>('/exchange-accounts');
         return data;

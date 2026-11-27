@@ -57,6 +57,24 @@ export interface ExchangeAccountActiveCredentialResponse {
     activeCredential: ExchangeAccountCredentialSummary | null;
 }
 
+export interface OkxDemoBalanceObservation {
+    exchangeAccountId: number;
+    exchangeCode: 'OKX';
+    tradeEnv: 'SIM';
+    venueEnvironment: 'DEMO';
+    source: 'OKX_DEMO_ACCOUNT_BALANCE';
+    status: 'AVAILABLE' | 'UNKNOWN' | 'ERROR' | 'DENIED' | 'DISABLED';
+    observedAt: string | null;
+    balances: Array<{
+        currency: string;
+        total: string;
+        available: string;
+        frozen: string;
+        providerUpdatedAt: string;
+    }>;
+    reason: string | null;
+}
+
 export interface ExchangeAccountCredentialUpsertRequest {
     credentialType: ExchangeCredentialType;
     apiKey: string;

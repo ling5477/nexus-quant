@@ -87,6 +87,8 @@ export const accountQueryKeys = {
         ] as const,
     activeCredential: (accountId: number) =>
         [...accountQueryKeys.all, 'active-credential', accountId] as const,
+    demoBalanceCredential: (session: string, owner: number, accountId: number) =>
+        [...accountQueryKeys.all, 'demo-balance-credential', session, owner, accountId] as const,
     credentialHistory: (owner: number | undefined, accountId: number, before?: number) =>
         [
             ...accountQueryKeys.all,

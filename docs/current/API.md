@@ -58,6 +58,18 @@ COUNT与页记录共用原冻结运行的费用来源可见范围，在5秒只�
 
 当前 API 事实以代码中的 controller 与 DTO 为准。下方分类描述现有接口能力；按 Gate 编号排列的段落保留实施时的范围和验收记录，其中的“当时状态”不表示当前接口尚未交付。当前运行与交易授权边界以 [STATUS.md](STATUS.md) 为准。
 
+## OKX Demo 余额
+
+`GET /api/exchange-accounts/{accountId}/credentials/{credentialId}/demo-balances` 由 Self-Hosted 账户所有者手动触发，响应使用 `Cache-Control: no-store`。服务端从认证上下文取 tenant 和 owner，核验该所有者的活动 OKX/SIM 账户、精确绑定的活动 `OKX_API_V5` 凭证、近期只读权限及已验证 IP 白名单。缺失账户和他人账户共用 404 与 `ACCOUNT_NOT_FOUND`。HEAD 无私有出站。
+
+专用装配要求 profile `okx-demo-balance-readonly`、`nq.okx.demo-balance.enabled=true`，以及 `nq.okx.demo-balance.expected-ip` 设置为预期出口 IP 字面量。该 profile 与两种既有私有诊断 profile 互斥。进程和 Spring 配置的 CI／禁止出站信号、LIVE／真实 provider 安全开关及已持久化的全局 kill switch 均在本次读取时校验。kill switch 须为 `ENGAGED`，版本变化会阻断后续读取或结果披露。余额请求在同一个临时凭证会话内顺序执行 `GET /api/v5/account/config` 与 `GET /api/v5/account/balance`，固定 Demo 请求头 `x-simulated-trading: 1`。每次 OKX 请求最多 5 秒，单进程同时只允许一个余额观察，完成后冷却 1 秒，无自动重试。
+
+首次验证可在同一专用配置下另行开启 `nq.okx.demo-balance.permission-probe.enabled=true`。用现有 `POST .../credentials/{credentialId}/permission-probe` 人工提交 `mode=READ_ONLY_DIAGNOSTIC`、`dryRun=true`、`paperSafetyConfirmed=true` 和原因。该操作只读取 Demo 的 `account/config`，并沿用凭证权限摘要与审计写回；余额 GET 只读取已验证事实和外部余额。
+
+响应包含 `exchangeAccountId`、`exchangeCode=OKX`、`tradeEnv=SIM`、`venueEnvironment=DEMO`、`source=OKX_DEMO_ACCOUNT_BALANCE`、`status`、`observedAt`、`balances` 和 `reason`。每行返回 `currency`、`total`（OKX `cashBal`）、`available`、`frozen` 以及 `providerUpdatedAt`。三个金额字段均为十进制字符串。交易所明确给出的零保留；缺失、重复或异常余额整批返回 `UNKNOWN`，`balances=[]`，`observedAt=null`。
+
+完整观察为 `AVAILABLE`。环境或授权拒绝为 `DENIED`，上游调用失败为 `ERROR`，未装配专用读取能力为 `DISABLED`。这些状态通过稳定原因码说明，例如 `PRIVATE_OUTBOUND_DENIED`、`REMOTE_PERMISSION_NOT_READ_ONLY`、`HTTP_UNAUTHORIZED`、`HTTP_FORBIDDEN`、`HTTP_RATE_LIMITED`、`NETWORK_TIMEOUT` 和 `INCOMPLETE_RESPONSE`。账户页面在 60 秒后标记快照过期，刷新、切换账户或凭证、结束会话时丢弃旧余额。余额数据只用于外部账户展示，Canonical SIM 账本、策略资金与运行估值继续由原数据源提供。
+
 ## 手动只读账户事实观察
 
 `POST /api/exchange-accounts/{accountId}/credentials/{credentialId}/account-facts/observe` 仅在显式 `okx-private-readonly-diagnostics` 或 `scoped-okx-private-readonly` 单一 profile、只读功能开关及全部环境安全开关满足时注册；两者同时启用时拒绝装配。请求经 `/api/**` 身份认证，服务端将当前用户、OKX LIVE account 与指定 ACTIVE credential reference 精确绑定；kill switch 必须保持 ENGAGED。前者要求近期验证的远端 READ_ONLY 权限；后者仅为使用服务器现有 TRADE 凭证执行固定只读 GET，要求近期验证的 READ 与 TRADE、禁用 WITHDRAW，以及匹配的预期 IP。两种模式都先核对已存脱敏权限元数据，再以 `GET /api/v5/account/config` 确认当前远端权限；元数据过期时需先经既有只读 permission probe 刷新。默认启动、健康检查和前端轮询均不触发此入口。

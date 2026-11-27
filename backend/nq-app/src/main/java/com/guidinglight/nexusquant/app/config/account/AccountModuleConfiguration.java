@@ -155,7 +155,13 @@ public class AccountModuleConfiguration {
     public ExchangeCredentialPermissionProbePort exchangeCredentialPermissionProbePort(
             ObjectProvider<OkxPrivateCredentialExecutor> credentialExecutorProvider,
             OkxPrivateReadOnlyPermissionProbeProperties permissionProperties,
-            Environment environment) {
+            Environment environment,
+            ObjectProvider<OkxDemoPrivateReadConfiguration.DemoReadRuntime> demoRuntime) {
+        var demo = demoRuntime.getIfAvailable();
+        if (demo != null && StableCapabilityPropertyResolver.matchesExactBoolean(
+                environment, OkxDemoPrivateReadConfiguration.PREFIX + ".permission-probe.enabled", true)) {
+            return demo.permissionProbe();
+        }
         OkxPrivateCredentialExecutor executor = credentialExecutorProvider.getIfAvailable();
         CredentialPermissionExpectation permissionExpectation = permissionExpectation(environment);
         if (!permissionProperties.enabled()
