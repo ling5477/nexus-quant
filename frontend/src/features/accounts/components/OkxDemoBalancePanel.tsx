@@ -24,7 +24,7 @@ export function OkxDemoBalancePanel({
     session: string;
     owner: number;
 }) {
-    const {t} = useTranslation('pages', {keyPrefix: 'okxDemoBalance'});
+    const {t} = useTranslation('pages');
     const accountId = account.exchangeAccountId;
     const credential = useQuery({
         queryKey: accountQueryKeys.demoBalanceCredential(session, owner, accountId),
@@ -34,22 +34,22 @@ export function OkxDemoBalancePanel({
     });
     const active = credential.data;
     return (
-        <Card size="small" title={t('title')} extra={<Tag color="blue">OKX Demo</Tag>}>
+        <Card size="small" title={t('pages:okxDemoBalance.title')} extra={<Tag color="blue">OKX Demo</Tag>}>
             <Space direction="vertical" style={{width: '100%'}}>
                 <Typography.Text strong>{account.accountAlias}</Typography.Text>
-                <Typography.Text type="secondary">{t('source')}</Typography.Text>
+                <Typography.Text type="secondary">{t('pages:okxDemoBalance.source')}</Typography.Text>
                 {credential.isPending ? (
-                    <Typography.Text type="secondary">{t('credentialLoading')}</Typography.Text>
+                    <Typography.Text type="secondary">{t('pages:okxDemoBalance.credentialLoading')}</Typography.Text>
                 ) : credential.isError ? (
-                    <Alert type="error" showIcon message={t('credentialUnavailable')}
+                    <Alert type="error" showIcon message={t('pages:okxDemoBalance.credentialUnavailable')}
                         description={formatApiError(credential.error as AppApiError)}
-                        action={<Button size="small" onClick={() => void credential.refetch()}>{t('refresh')}</Button>} />
+                        action={<Button size="small" onClick={() => void credential.refetch()}>{t('pages:okxDemoBalance.refresh')}</Button>} />
                 ) : active?.isActive && active.credentialStatus === 'ACTIVE' &&
                     active.exchangeAccountId === accountId && active.credentialType === 'OKX_API_V5' ? (
                     <DemoBalanceRead key={JSON.stringify([active.credentialId, active.updatedAt])}
                         accountId={accountId} credentialId={active.credentialId} />
                 ) : (
-                    <Alert type="info" showIcon message={t('credentialUnavailable')} />
+                    <Alert type="info" showIcon message={t('pages:okxDemoBalance.credentialUnavailable')} />
                 )}
             </Space>
         </Card>
@@ -57,7 +57,7 @@ export function OkxDemoBalancePanel({
 }
 
 function DemoBalanceRead({accountId, credentialId}: {accountId: number; credentialId: number}) {
-    const {t} = useTranslation('pages', {keyPrefix: 'okxDemoBalance'});
+    const {t} = useTranslation('pages');
     const offset = useAuthStore((state) => state.serverTimeOffsetMs);
     const pendingRequest = useRef<AbortController | null>(null);
     const [loading, setLoading] = useState(false);
@@ -99,29 +99,29 @@ function DemoBalanceRead({accountId, credentialId}: {accountId: number; credenti
 
     return (
         <Space direction="vertical" style={{width: '100%'}}>
-            <Button onClick={() => void read()} loading={loading}>{t('refresh')}</Button>
-            {loading && <Typography.Text role="status">{t('reading')}</Typography.Text>}
-            {!loading && !result && !error && <Typography.Text type="secondary">{t('idle')}</Typography.Text>}
-            {error && <Alert type="error" showIcon message={t('status.ERROR')} description={error} />}
+            <Button onClick={() => void read()} loading={loading}>{t('pages:okxDemoBalance.refresh')}</Button>
+            {loading && <Typography.Text role="status">{t('pages:okxDemoBalance.reading')}</Typography.Text>}
+            {!loading && !result && !error && <Typography.Text type="secondary">{t('pages:okxDemoBalance.idle')}</Typography.Text>}
+            {error && <Alert type="error" showIcon message={t('pages:okxDemoBalance.status.ERROR')} description={error} />}
             {result && result.status !== 'AVAILABLE' && (
                 <Alert type={result.status === 'ERROR' ? 'error' : 'warning'} showIcon
-                    message={t(`status.${result.status}`)}
-                    description={result.reason ? t(`reason.${result.reason}`, {defaultValue: result.reason}) : undefined} />
+                    message={t(`pages:okxDemoBalance.status.${result.status}`)}
+                    description={result.reason ? t(`pages:okxDemoBalance.reason.${result.reason}`, {defaultValue: result.reason}) : undefined} />
             )}
             {result?.status === 'AVAILABLE' && result.observedAt && (
                 <>
                     <Space wrap>
-                        <Tag color={stale ? 'warning' : 'success'}>{t(stale ? 'status.STALE' : 'status.AVAILABLE')}</Tag>
-                        <Typography.Text>{t('observedAt', {time: formatDateTimeMilliseconds(result.observedAt)})}</Typography.Text>
+                        <Tag color={stale ? 'warning' : 'success'}>{t(stale ? 'pages:okxDemoBalance.status.STALE' : 'pages:okxDemoBalance.status.AVAILABLE')}</Tag>
+                        <Typography.Text>{t('pages:okxDemoBalance.observedAt', {time: formatDateTimeMilliseconds(result.observedAt)})}</Typography.Text>
                     </Space>
                     <Table size="small" rowKey="currency" pagination={false} tableLayout="fixed" scroll={{x: 460}}
                         dataSource={result.balances}
                         columns={[
-                            {title: t('currency'), dataIndex: 'currency', width: 60, render: renderAmount},
-                            {title: t('total'), dataIndex: 'total', align: 'right', render: renderAmount},
-                            {title: t('available'), dataIndex: 'available', align: 'right', render: renderAmount},
-                            {title: t('frozen'), dataIndex: 'frozen', align: 'right', render: renderAmount},
-                            {title: t('providerUpdatedAt'), dataIndex: 'providerUpdatedAt', width: 110,
+                            {title: t('pages:okxDemoBalance.currency'), dataIndex: 'currency', width: 60, render: renderAmount},
+                            {title: t('pages:okxDemoBalance.total'), dataIndex: 'total', align: 'right', render: renderAmount},
+                            {title: t('pages:okxDemoBalance.available'), dataIndex: 'available', align: 'right', render: renderAmount},
+                            {title: t('pages:okxDemoBalance.frozen'), dataIndex: 'frozen', align: 'right', render: renderAmount},
+                            {title: t('pages:okxDemoBalance.providerUpdatedAt'), dataIndex: 'providerUpdatedAt', width: 110,
                                 render: formatDateTimeMilliseconds},
                         ]} />
                 </>
