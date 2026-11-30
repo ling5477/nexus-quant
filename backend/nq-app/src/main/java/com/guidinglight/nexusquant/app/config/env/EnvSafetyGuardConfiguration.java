@@ -121,6 +121,37 @@ public class EnvSafetyGuardConfiguration {
         );
     }
 
+    /** 私有只读出站要求明确关闭写侧，并独立检查进程禁令，避免 Spring 优先级掩盖禁令。 */
+    public static boolean permitsPrivateRead(Environment environment) {
+        return permitsPrivateRead(environment, System.getenv());
+    }
+
+    static boolean permitsPrivateRead(Environment environment, Map<String, String> processEnv) {
+        if (testProfileActive(Set.of(environment.getActiveProfiles()))
+                || "real".equalsIgnoreCase(environment.getProperty("nq.okx.env", "").trim())
+                || "real".equalsIgnoreCase(environment.getProperty("nq.binance.env", "").trim())
+                || "real".equalsIgnoreCase(processEnv.get("NQ_OKX_ENV"))
+                || "real".equalsIgnoreCase(processEnv.get("NQ_BINANCE_ENV"))) {
+            return false;
+        }
+        return Map.of(
+                "CI", "ci",
+                "NQ_NO_OUTBOUND", "no-outbound",
+                "NQ_LIVE_ENABLED", "live-enabled",
+                "NQ_REAL_EXCHANGE_ENABLED", "real-exchange-enabled",
+                "NQ_REAL_CLIENT_ENABLED", "real-client-enabled",
+                "NQ_REAL_PROVIDER_ENABLED", "real-provider-enabled"
+        ).entrySet().stream().allMatch(flag ->
+                !flagEnabled(processEnv.get(flag.getKey()))
+                        && !flagEnabled(environment.getProperty(flag.getKey()))
+                        && "false".equalsIgnoreCase(environment
+                                .getProperty("nq.env-safety." + flag.getValue(), "").trim()));
+    }
+
+    private static boolean flagEnabled(String value) {
+        return value != null && "true".equalsIgnoreCase(value.trim());
+    }
+
     private static boolean testProfileActive(Set<String> activeProfiles) {
         return activeProfiles.stream().map(profile -> profile.toLowerCase(Locale.ROOT)).anyMatch(profile ->
                 profile.equals("test")

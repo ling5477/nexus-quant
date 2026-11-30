@@ -2173,12 +2173,12 @@
         },
         {
           "path": "backend/nq-app/src/main/java/com/guidinglight/nexusquant/app/config/account/AccountModuleConfiguration.java",
-          "callerMember": "AccountModuleConfiguration#exchangeCredentialPermissionProbePort(ObjectProvider<OkxPrivateCredentialExecutor>,OkxPrivateReadOnlyPermissionProbeProperties,Environment)",
+          "callerMember": "AccountModuleConfiguration#exchangeCredentialPermissionProbePort(ObjectProvider<OkxPrivateCredentialExecutor>,OkxPrivateReadOnlyPermissionProbeProperties,Environment,ObjectProvider<OkxDemoPrivateReadConfiguration.DemoReadRuntime>)",
           "contractMember": "<typed-use>"
         },
         {
           "path": "backend/nq-app/src/main/java/com/guidinglight/nexusquant/app/config/account/AccountModuleConfiguration.java",
-          "callerMember": "AccountModuleConfiguration#exchangeCredentialPermissionProbePort(ObjectProvider<OkxPrivateCredentialExecutor>,OkxPrivateReadOnlyPermissionProbeProperties,Environment)",
+          "callerMember": "AccountModuleConfiguration#exchangeCredentialPermissionProbePort(ObjectProvider<OkxPrivateCredentialExecutor>,OkxPrivateReadOnlyPermissionProbeProperties,Environment,ObjectProvider<OkxDemoPrivateReadConfiguration.DemoReadRuntime>)",
           "contractMember": "CredentialPermissionExpectation"
         },
         {
@@ -2443,6 +2443,16 @@
         },
         {
           "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
+          "callerMember": "OkxRealReadonlyPermissionProbePort#<init>(OkxPrivateCredentialExecutor,String,CredentialPermissionExpectation,Clock,OkxPrivateEnvironment,BooleanSupplier,KillSwitchService)",
+          "contractMember": "<typed-use>"
+        },
+        {
+          "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
+          "callerMember": "OkxRealReadonlyPermissionProbePort#<init>(OkxPrivateCredentialExecutor,String,CredentialPermissionExpectation,Clock,OkxPrivateEnvironment,BooleanSupplier,KillSwitchService)",
+          "contractMember": "CredentialPermissionExpectation"
+        },
+        {
+          "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
           "callerMember": "OkxRealReadonlyPermissionProbePort#classify(ExchangeCredentialPermissionProbeRequest,OkxPrivateReadResult,String,Instant)",
           "contractMember": "<typed-use>"
         },
@@ -2460,6 +2470,16 @@
           "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
           "callerMember": "OkxRealReadonlyPermissionProbePort#classify(ExchangeCredentialPermissionProbeRequest,OkxPrivateReadResult,String,Instant)",
           "contractMember": "SCOPED_TRADE_READINESS"
+        },
+        {
+          "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
+          "callerMember": "OkxRealReadonlyPermissionProbePort#demo(JdbcOkxPrivateCredentialExecutor,String,Clock,BooleanSupplier,KillSwitchService)",
+          "contractMember": "CredentialPermissionExpectation"
+        },
+        {
+          "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
+          "callerMember": "OkxRealReadonlyPermissionProbePort#demo(JdbcOkxPrivateCredentialExecutor,String,Clock,BooleanSupplier,KillSwitchService)",
+          "contractMember": "READ_ONLY_DIAGNOSTIC"
         },
         {
           "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
@@ -8148,7 +8168,22 @@
         },
         {
           "path": "backend/nq-app/src/main/java/com/guidinglight/nexusquant/app/config/account/AccountModuleConfiguration.java",
-          "callerMember": "AccountModuleConfiguration#exchangeCredentialPermissionProbePort(ObjectProvider<OkxPrivateCredentialExecutor>,OkxPrivateReadOnlyPermissionProbeProperties,Environment)",
+          "callerMember": "AccountModuleConfiguration#exchangeCredentialPermissionProbePort(ObjectProvider<OkxPrivateCredentialExecutor>,OkxPrivateReadOnlyPermissionProbeProperties,Environment,ObjectProvider<OkxDemoPrivateReadConfiguration.DemoReadRuntime>)",
+          "contractMember": "OkxRealReadonlyPermissionProbePort"
+        },
+        {
+          "path": "backend/nq-app/src/main/java/com/guidinglight/nexusquant/app/config/account/OkxDemoPrivateReadConfiguration.java",
+          "callerMember": "<unit>#<type>",
+          "contractMember": "OkxRealReadonlyPermissionProbePort"
+        },
+        {
+          "path": "backend/nq-app/src/main/java/com/guidinglight/nexusquant/app/config/account/OkxDemoPrivateReadConfiguration.java",
+          "callerMember": "OkxDemoPrivateReadConfiguration#okxDemoReadRuntime(JdbcTemplate,ObjectMapper,AccountCredentialRuntimeProperties,ExchangeAccountRepository,ExchangeAccountCredentialRepository,KillSwitchService,Environment)",
+          "contractMember": "OkxRealReadonlyPermissionProbePort"
+        },
+        {
+          "path": "backend/nq-app/src/main/java/com/guidinglight/nexusquant/app/config/account/OkxDemoPrivateReadConfiguration.java",
+          "callerMember": "OkxDemoPrivateReadConfiguration.DemoReadRuntime#permissionProbe",
           "contractMember": "OkxRealReadonlyPermissionProbePort"
         },
         {
@@ -8159,6 +8194,16 @@
         {
           "path": "backend/nq-app/src/test/java/com/guidinglight/nexusquant/app/config/account/AccountPermissionProbeCompositionTest.java",
           "callerMember": "AccountPermissionProbeCompositionTest#selectsRealReadonlyPortOnlyWhenEverySafetyFactIsExplicit()",
+          "contractMember": "OkxRealReadonlyPermissionProbePort"
+        },
+        {
+          "path": "backend/nq-app/src/test/java/com/guidinglight/nexusquant/app/config/account/OkxDemoBalancePostgresIntegrationTest.java",
+          "callerMember": "<unit>#<type>",
+          "contractMember": "OkxRealReadonlyPermissionProbePort"
+        },
+        {
+          "path": "backend/nq-app/src/test/java/com/guidinglight/nexusquant/app/config/account/OkxDemoBalancePostgresIntegrationTest.java",
+          "callerMember": "OkxDemoBalancePostgresIntegrationTest#runtime(JdbcTemplate,ObjectMapper,ExchangeAccountRepository,ExchangeAccountCredentialRepository,KillSwitchService,BooleanSupplier)",
           "contractMember": "OkxRealReadonlyPermissionProbePort"
         },
         {
@@ -8174,6 +8219,11 @@
         {
           "path": "backend/nq-app/src/test/java/com/guidinglight/nexusquant/app/config/account/OkxPrivateReadOnlyPermissionProbeSpringContextTest.java",
           "callerMember": "OkxPrivateReadOnlyPermissionProbeSpringContextTest#explicitSoakProfileSelectsRealPortWithoutStartupNetwork()",
+          "contractMember": "OkxRealReadonlyPermissionProbePort"
+        },
+        {
+          "path": "backend/nq-infra/src/main/java/com/guidinglight/nexusquant/account/infra/probe/OkxRealReadonlyPermissionProbePort.java",
+          "callerMember": "OkxRealReadonlyPermissionProbePort#demo(JdbcOkxPrivateCredentialExecutor,String,Clock,BooleanSupplier,KillSwitchService)",
           "contractMember": "OkxRealReadonlyPermissionProbePort"
         },
         {

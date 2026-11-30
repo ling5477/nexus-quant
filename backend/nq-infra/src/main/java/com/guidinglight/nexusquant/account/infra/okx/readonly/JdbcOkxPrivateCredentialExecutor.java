@@ -14,10 +14,14 @@ import com.guidinglight.nexusquant.adapter.okx.privateread.model.OkxPrivateReadR
 import com.guidinglight.nexusquant.adapter.okx.privateread.model.OkxPrivateReadResult;
 import com.guidinglight.nexusquant.adapter.okx.provider.OkxSpotProviderTransport;
 
+import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
+import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -58,7 +62,7 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
             CredentialCallback<T> callback
     ) {
         try {
-            return executeScoped(ownerId, exchangeAccountId, null, credentialType, callback);
+            return executeScoped(ownerId, exchangeAccountId, null, credentialType, Selection.EXISTING, null, callback);
         } catch (OkxPrivateReadException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -76,7 +80,7 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
             CredentialCallback<T> callback
     ) {
         try {
-            return executeScoped(ownerId, exchangeAccountId, credentialId, credentialType, callback);
+            return executeScoped(ownerId, exchangeAccountId, credentialId, credentialType, Selection.EXISTING, null, callback);
         } catch (OkxPrivateReadException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -84,11 +88,63 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
         }
     }
 
+    /** Demo 只读调用方只能读取配置与余额，不能传入环境或访问交易 session。 */
+    public <T> T withVerifiedDemoCredential(
+            long ownerId, long accountId, long credentialId, Duration maximumProbeAge,
+            Function<DemoReadSession, T> callback) {
+        if (maximumProbeAge == null || maximumProbeAge.isZero() || maximumProbeAge.isNegative()) {
+            throw new OkxPrivateReadException(OkxPrivateReadError.PERMISSION_BLOCKED);
+        }
+        var maximumAgeSeconds = BigDecimal.valueOf(maximumProbeAge.getSeconds())
+                .add(BigDecimal.valueOf(maximumProbeAge.getNano(), 9));
+        return executeDemo(ownerId, accountId, credentialId, Selection.DEMO_BALANCE, maximumAgeSeconds, callback);
+    }
+
+    /** 已通过结构验证的 Demo 凭证只允许人工探测读取 account/config。 */
+    public OkxPrivateReadResult readDemoPermissionConfiguration(
+            long ownerId, long accountId, long credentialId, String expectedIp, Runnable assertOutboundAllowed) {
+        return executeDemo(ownerId, accountId, credentialId, Selection.DEMO_PROBE, null, session -> {
+            assertOutboundAllowed.run();
+            return session.configuration(expectedIp);
+        });
+    }
+
+    private <T> T executeDemo(long ownerId, long accountId, long credentialId, Selection selection,
+            BigDecimal maximumAgeSeconds, Function<DemoReadSession, T> callback) {
+        try {
+            return executeScoped(ownerId, accountId, credentialId, OKX_API_V5, selection, maximumAgeSeconds, session ->
+                    callback.apply(new DemoReadSession() {
+                        @Override
+                        public OkxPrivateReadResult configuration(String expectedIp) {
+                            return session.execute(OkxPrivateReadRequest.accountConfiguration(expectedIp),
+                                    OkxPrivateEnvironment.DEMO);
+                        }
+
+                        @Override
+                        public OkxPrivateReadResult balances() {
+                            return session.execute(OkxPrivateReadRequest.allAccountBalances(), OkxPrivateEnvironment.DEMO);
+                        }
+                    }));
+        } catch (OkxPrivateReadException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new OkxPrivateReadException(OkxPrivateReadError.AUTHENTICATION_FAILURE);
+        }
+    }
+
+    public interface DemoReadSession {
+        OkxPrivateReadResult configuration(String expectedIp);
+
+        OkxPrivateReadResult balances();
+    }
+
     private <T> T executeScoped(
             Long ownerId,
             Long exchangeAccountId,
             Long credentialId,
             String credentialType,
+            Selection selection,
+            BigDecimal maximumAgeSeconds,
             CredentialCallback<T> callback
     ) throws Exception {
         requirePositive(ownerId, "ownerId");
@@ -101,11 +157,9 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
         }
         Objects.requireNonNull(callback, "callback must not be null");
 
-        Integer count = jdbcTemplate.queryForObject(
-                credentialSelectionSql("COUNT(1)", credentialId != null),
-                Integer.class,
-                selectionArguments(exchangeAccountId, credentialType, ownerId, credentialId)
-        );
+        String countSql = credentialSelectionSql("COUNT(1)", credentialId != null, selection);
+        Object[] countArguments = selectionArguments(exchangeAccountId, credentialType, ownerId, credentialId);
+        Integer count = jdbcTemplate.queryForObject(countSql, Integer.class, countArguments);
         int candidates = count == null ? 0 : count;
         if (candidates == 0) {
             throw new OkxPrivateReadException(OkxPrivateReadError.CREDENTIAL_UNAVAILABLE);
@@ -114,11 +168,23 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
             throw new OkxPrivateReadException(OkxPrivateReadError.CREDENTIAL_CONFLICT);
         }
 
-        String decryptedPayload = jdbcTemplate.queryForObject(
-                credentialSelectionSql("pgp_sym_decrypt(c.encrypted_payload, ?)", credentialId != null),
-                String.class,
-                decryptArguments(exchangeAccountId, credentialType, ownerId, credentialId)
-        );
+        String decryptSql = credentialSelectionSql("pgp_sym_decrypt(c.encrypted_payload, ?)", credentialId != null, selection);
+        Object[] decryptArguments = decryptArguments(exchangeAccountId, credentialType, ownerId, credentialId);
+        String decryptedPayload;
+        if (selection == Selection.DEMO_BALANCE) {
+            // 用解密语句自己的数据库时钟计算年龄，拒绝空值、未来时间和超龄证明。
+            String freshProof = " AND EXTRACT(EPOCH FROM (clock_timestamp() - c.last_permission_probe_at)) BETWEEN 0 AND ?";
+            Object[] demoArguments = Arrays.copyOf(decryptArguments, decryptArguments.length + 1);
+            demoArguments[demoArguments.length - 1] = maximumAgeSeconds;
+            var rows = jdbcTemplate.queryForList(decryptSql + freshProof, String.class, demoArguments);
+            // 仍匹配同一个凭证时按权限拒绝，保留凭证生命周期竞争已有的错误分类。
+            if (rows.isEmpty() && Integer.valueOf(1).equals(jdbcTemplate.queryForObject(countSql, Integer.class, countArguments))) {
+                throw new OkxPrivateReadException(OkxPrivateReadError.PERMISSION_BLOCKED);
+            }
+            decryptedPayload = DataAccessUtils.requiredSingleResult(rows);
+        } else {
+            decryptedPayload = jdbcTemplate.queryForObject(decryptSql, String.class, decryptArguments);
+        }
         char[] apiKey = null;
         char[] secretKey = null;
         char[] passphrase = null;
@@ -236,7 +302,9 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
         }
     }
 
-    private static String credentialSelectionSql(String selection, boolean exactCredential) {
+    private enum Selection { EXISTING, DEMO_PROBE, DEMO_BALANCE }
+
+    private static String credentialSelectionSql(String projection, boolean exactCredential, Selection selection) {
         return """
                 SELECT %s
                 FROM exchange_account_credentials c
@@ -252,9 +320,23 @@ public final class JdbcOkxPrivateCredentialExecutor implements OkxPrivateCredent
                   AND a.exchange_code = 'OKX'
                   AND a.status = 'ACTIVE'
                 %s
+                %s
+                %s
                 """.formatted(
-                selection,
-                exactCredential ? "  AND c.credential_id = ?" : ""
+                projection,
+                exactCredential ? "  AND c.credential_id = ?" : "",
+                selection != Selection.EXISTING ? """
+                          AND a.trade_env = 'SIM'
+                          AND a.tenant_id = nq_current_tenant_id()
+                          AND c.verification_status = 'VERIFIED'
+                        """ : "",
+                // 余额读已通过策略。解密时再确认可变权限事实，拒绝检查后已降级的凭证。
+                selection == Selection.DEMO_BALANCE ? """
+                          AND c.permission_probe_status = 'SUCCEEDED'
+                          AND c.permission_scope = 'READ_ONLY'
+                          AND c.ip_allowlist_probe_status = 'PASSED'
+                          AND c.withdraw_enabled = FALSE
+                        """ : ""
         );
     }
 

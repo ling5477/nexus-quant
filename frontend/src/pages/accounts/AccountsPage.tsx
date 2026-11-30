@@ -44,6 +44,7 @@ import {
 } from '@/features/accounts/components/AccountCommandRecovery';
 import {readPendingAccountCommand, hasAccountCommandRecord} from '@/features/accounts/api/commands';
 import {AccountFeeWorkspace} from '@/features/accounts/components/AccountFeeWorkspace';
+import {OkxDemoBalancePanel} from '@/features/accounts/components/OkxDemoBalancePanel';
 
 interface AccountFormValues {
     exchangeCode: string;
@@ -569,6 +570,20 @@ export function AccountsPage() {
                                 </Descriptions.Item>
                             </Descriptions>
                         )}
+                        {accountDrawerMode === 'detail' &&
+                            accessToken &&
+                            currentUser?.userId &&
+                            accountDetailQuery.data?.exchangeAccountId === editingAccountId &&
+                            accountDetailQuery.data.exchangeCode === 'OKX' &&
+                            accountDetailQuery.data.tradeEnv === 'SIM' &&
+                            accountDetailQuery.data.status === 'ACTIVE' && (
+                                <OkxDemoBalancePanel
+                                    key={JSON.stringify([accessToken, currentUser.userId, editingAccountId])}
+                                    session={accessToken}
+                                    owner={currentUser.userId}
+                                    account={accountDetailQuery.data}
+                                />
+                            )}
                         {accountDrawerMode === 'detail' ? (
                             <Button
                                 disabled={accountWritePending}

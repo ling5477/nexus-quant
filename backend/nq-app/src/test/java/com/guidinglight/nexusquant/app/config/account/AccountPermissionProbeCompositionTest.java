@@ -66,7 +66,9 @@ class AccountPermissionProbeCompositionTest {
             OkxPrivateReadOnlyPermissionProbeProperties properties,
             MockEnvironment environment
     ) {
-        return configuration.exchangeCredentialPermissionProbePort(provider, properties, environment);
+        return configuration.exchangeCredentialPermissionProbePort(provider, properties, environment,
+                new org.springframework.beans.factory.support.StaticListableBeanFactory()
+                        .getBeanProvider(OkxDemoPrivateReadConfiguration.DemoReadRuntime.class));
     }
 
     private static OkxPrivateReadOnlyPermissionProbeProperties properties(boolean enabled, String expectedIp) {

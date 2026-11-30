@@ -32,6 +32,10 @@ public final class ScopedCredentialCapabilityPolicy {
         return evaluate(reference, now, PermissionScope.READ_ONLY);
     }
 
+    public Duration maximumProbeAge() {
+        return maximumProbeAge;
+    }
+
     /** 账户事实只读运行模式可按明确权限范围校验已有凭证；不改变默认只读策略。 */
     public Decision evaluate(ScopedCredentialReference reference, Instant now, PermissionScope permissionScope) {
         if (reference == null) return Decision.denied(Reason.CREDENTIAL_REFERENCE_MISSING);
