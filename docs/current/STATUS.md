@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V106-02-PUBLIC-MARKET-SNAPSHOT
+accepted_batch=NQ-V106-03-OKX-DEMO-BALANCE
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=16b1ccdde981f22ba52a34d0d05090f18559f8b8
-accepted_batch_acceptance_head=70359e64a78870f427154843117e77951c98b4d1
-accepted_batch_ci_run=45784848609
-work_batch=NQ-V106-02-PR-CI-DELIVERY
+accepted_batch_implementation_commit=82e8aa76c2b24354d1a7cace15534be6235998c1
+accepted_batch_acceptance_head=c997cd8204e83dda385c243a706f7c4bdca2cf87
+accepted_batch_ci_run=46335810290
+work_batch=NQ-V106-03-PR-CI-DELIVERY
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=ce24d3fdfdcf7968c279cd3ae191a35f39c968a3
-work_batch_ci_run=45790049164
-next_action=NQ-V106-03-IMPLEMENTATION
+work_batch_commit=42a158e0cb19243e9c44dc62c3a2fc5d6762ce5c
+work_batch_ci_run=46338542345
+next_action=NQ-V106-RELEASE-READINESS
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -30,6 +30,37 @@ private_trading=NOT_IMPLEMENTED
 nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
+
+## V106-03 OKX Demo 余额收口（2026-11-30）
+
+**`NQ-V106-03-OKX-DEMO-BALANCE / ACCEPTED|CI_GREEN`**。OKX Demo 账户余额只读展示已通过独立功能验收 `NQ_V106_03_FINAL_ACCEPTANCE_PASS`。源码交付结果为 `NQ_V106_03_PR_CI_DELIVERY_PASS`，状态为 `DELIVERED / CLEANUP_COMPLETE`。 [PR #115](https://github.com/ling5477/nexus-quant/pull/115)
+
+- 服务端绑定当前认证的 Tenant、Owner、活动 OKX/SIM 账户与指定的活动 OKX API V5 凭证。OKX/SIM 映射到 venue Demo，Canonical 交易环境仍为 SIM 和 LIVE。私有出站限既有获准的 `GET /api/v5/account/config` 与 `GET /api/v5/account/balance`，受专用配置及现有安全门约束。 [API 合同](API.md)
+- 读取要求有效期内的只读权限和 IP 白名单证明，JIT 凭证访问按数据库时钟复核。每个 GET 的同一截止时间覆盖连接、响应头和完整响应体。严格解析余额，拒绝不完整或无效数据。外部 Demo 余额仅供展示，与 NQ SIM Canonical Ledger、策略资金及运行估值分离。
+- 前端由账户所有者手动读取，保留余额十进制字符串精度，观察满 60 秒提示过期。刷新、切换账户或凭证、结束会话均隔离旧余额。
+
+| 证据 | 固定身份与验证范围 |
+| --- | --- |
+| 独立功能验收候选 | `82e8aa76c2b24354d1a7cace15534be6235998c1` |
+| 原功能验证 | 修复阶段 Java 87 项通过（含隔离 PostgreSQL 17 项），另有 1 项 Chromium 条件跳过。前端 26 项及 1 项 Chromium 专项通过使用原功能轮次证据。 |
+| 最终独立复核 | 隔离 PostgreSQL / HTTP 5/5，两组独立进程禁令各 3/3，13 张表指纹一致。 |
+| 已批准兼容登记 | `4ba581446d6891c9bf4d06d07cfc9a85dc9f7d72`。两份合同的调用登记新增 13 条、移除 3 条。提案 SHA-256 为 `97f3baad55cda33b58cf4a1bf535fd502265141ef9cd9a681f94e54c5409560d`，登记文件 blob 为 `43c800bde7b8388de0771b0636dd24eb751e7f11`。 |
+| 原 PR CI | 7 成功、1 失败、1 跳过。组件的 `keyPrefix` 与静态 i18n 源码合同不兼容。 [46328333591](https://github.com/ling5477/nexus-quant/actions/runs/46328333591/attempts/1) |
+| 前端兼容整改验证 | 仅修改 `OkxDemoBalancePanel.tsx`，将全部翻译调用改为完整命名空间路径。i18n 源码合同 3/3，前端全量单测 769/769，生产构建通过，隔离 Chromium 专项 1/1 实际通过。 |
+| 最终 PR HEAD / PR CI | `c997cd8204e83dda385c243a706f7c4bdca2cf87`，attempt 1，9/9 SUCCESS。 [46335810290](https://github.com/ling5477/nexus-quant/actions/runs/46335810290/attempts/1) |
+| 合并 / 合并后 dev CI | `42a158e0cb19243e9c44dc62c3a2fc5d6762ce5c`，attempt 1，9/9 SUCCESS。 [46338542345](https://github.com/ling5477/nexus-quant/actions/runs/46338542345/attempts/1) |
+
+原功能候选、最终 PR HEAD 与合并提交的 `backend` 子树均为 `efa9e2ab423f2396e9f9a5b9c2d0b1a48607aa4a`。最终 PR tree 与 merge tree 均为 `3ed782a543d406dc7a62f362a9f873e2412d38df`，最终 PR HEAD 与合并提交保留相同的登记文件 blob。本 Authority 收口沿用这些证据身份。
+
+IR-01、IR-02、IR-03 均为 `CLOSED`。P0 = 0，P1 = 0，P2 = 3，均为非阻断 Backlog。
+
+| Finding | 处置 |
+| --- | --- |
+| IR-04：60 秒新鲜度边界 | `BACKLOG` |
+| IR-05：凭证撤销竞争错误分类 | `BACKLOG` |
+| IR-06：JDK 有限重试文档说明 | `BACKLOG` |
+
+V106-01、V106-02、V106-03 均已接受并收口。开发 Schema 为 V58，正式发行仍为 v1.0.5 / V52。真实 OKX Demo 远端联调、长期运行及稳定盈利能力未验证，服务器部署未执行。下一项 `NQ-V106-RELEASE-READINESS` 已登记，发行资格验证尚未启动。 [当前路线](ROADMAP.md)
 
 ## V106-02 OKX SPOT 公开行情快照收口（2026-11-27）
 
@@ -45,7 +76,7 @@ nq-current-authority:end -->
 - 「跟随最新」在页面可见且在线时每 30 秒刷新。页面隐藏、离线或切换到固定历史区间时，停止对应的跟随自动请求。快照失败时，本地可信历史在跟随模式下继续独立刷新。
 - 本地可信历史接管同时间桶的闭合展示。闭合来源冲突时标记差异并保留来源。公开出站受进程与 Spring 配置的双重禁令约束，HTTP 429 与交易所业务限流共享冷却时间。
 
-公开交易所访问使用本地模拟上游验证，真实 OKX 长期运行未验证。开发 Schema 为 `V58 / DEVELOPMENT`，正式发行仍为 `v1.0.5 / V52`，服务器部署为 `NOT_PERFORMED`。策略稳定盈利能力为 `NOT_ESTABLISHED`，仓库安全状态为 `LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。下一项为 `NQ-V106-03-IMPLEMENTATION`，仅登记入口，状态为 `NOT_STARTED`。[当前路线](ROADMAP.md)
+公开交易所访问使用本地模拟上游验证，真实 OKX 长期运行未验证。开发 Schema 为 `V58 / DEVELOPMENT`，正式发行仍为 `v1.0.5 / V52`，服务器部署为 `NOT_PERFORMED`。策略稳定盈利能力为 `NOT_ESTABLISHED`，仓库安全状态为 `LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。V106-02 收口时登记的下一项为 `NQ-V106-03-IMPLEMENTATION`，当时尚未开始。 [当前路线](ROADMAP.md)
 
 ## V106-01 有界 Continuous SIM 收口（2026-11-25）
 
