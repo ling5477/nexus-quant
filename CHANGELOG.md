@@ -1,6 +1,13 @@
-# 1.0.5 — 发行候选 / Release candidate
+# 1.0.6 — 发行候选
 
-目标版本1.0.5，Schema V52；当前正式Release仍为[v1.0.4](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.4)。本节固定功能范围，不预先声明候选包、准确CI、Windows安装/升级/恢复或Companion资格通过；最终以同一冻结源码的实际证据为准。没有创建Tag或公开Release。
+- 有界 Continuous SIM 在运行详情中展示生命周期和终止状态。无法证明首次 END 意图的历史运行保留自动恢复阻断。
+- 首页与行情页展示公开行情快照、数据时间与读取失败状态。
+- 账户所有者可手动查看 OKX Demo 余额。该只读结果与本地 SIM 账务独立。
+- Self-Hosted 数据库目标由 V52 升至 V58。Windows 包与独立 Python Research Companion 1.0.6 的资格状态为 `PENDING_CANDIDATE_QUALIFICATION`。
+
+# 1.0.5 — 已发布
+
+v1.0.5 使用 Flyway V52。Windows Self-Hosted 与独立 Python Research Companion 的资产摘要和升级范围见[正式发行记录](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.5)。
 
 - Continuous SIM运营可见性、UTC Daily Evidence、可信闭合小时估值、同窗Cash与Buy & Hold基准复用Canonical事实；Java保持唯一交易authority，Python Companion继续独立离线发行。
 - 七日自然时间运营验证PASS：2026-11-04T09:00:00Z～2026-11-11T09:00:00Z，168小时/169估值边界，缺失与执行异常0，窗口内62笔成交。固定AsOf=2026-11-17T02:06:08.364922Z，评价Checksum=4abbad501649860d571c34e330356f53e80a6af58ab7b30dbf0b23fd37d9bf43。窗后41笔成交单独保留。
