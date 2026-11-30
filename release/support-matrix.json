@@ -99,11 +99,24 @@
     "upgrade": "UPGRADE_NOT_VERIFIED"
   },
   "candidateQualification": {
-    "targetVersion": "1.0.5",
+    "targetVersion": "1.0.6",
     "status": "PENDING_CANDIDATE_QUALIFICATION",
-    "intendedScope": "Windows 11 amd64; Docker Desktop running Linux containers; PostgreSQL 16; Flyway V52",
+    "intendedScope": "Windows 11 amd64 / Docker Desktop Linux containers / PostgreSQL 16.15 / Flyway V58",
     "linuxCloudEvidence": "SCOPED_OPERATIONAL_EVIDENCE_ONLY_NOT_FORMALLY_QUALIFIED_LINUX_RELEASE",
     "publication": "NOT_PUBLISHED",
     "historicalQualifications": "RETAINED_WITH_ORIGINAL_SOURCE_AND_SCOPE"
-  }
+  },
+  "historicalReleaseQualifications": [
+    {
+      "version": "1.0.5",
+      "releaseId": 454867217,
+      "sourceCommit": "eb323eddbf5a81416e623b6ece083026b7dd5f67",
+      "status": "QUALIFIED_FOR_VERIFIED_SCOPE",
+      "selfHosted": "Windows 11 amd64 / Docker Desktop Linux containers / PostgreSQL 16.15 / Flyway V52",
+      "ordinaryUpgrade": "1.0.4/V52 to 1.0.5/V52",
+      "recovery": "QUALIFIED_FOR_HISTORICAL_DATA_AND_STABLE_CONTROLS",
+      "companion": "Windows amd64 / CPython 3.11.9 / NumPy 2.3.5",
+      "publication": "https://github.com/ling5477/nexus-quant/releases/tag/v1.0.5"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 # V1 发布源码边界
 
-`source-manifest.json` 使用逐文件精确列表，当前候选目标版本为 `1.0.5`，必须与同一提交内的 `VERSION` 一致。清单与源码必须来自同一个完整 40 位 Git commit；没有工作区复制、通配符发现或导出时重写文件。新增文件默认 `REVIEW_REQUIRED`，后续安装器与文档必须经过审查后显式加入清单。Java 主源码/正式资源与 frontend/src 的新增文件若未纳入，覆盖门禁拒绝导出；已审查的开发配置、开发页和未使用素材继续排除。发现范围不会自动将文件加入发行包，也不能通过改标 EXCLUDE_TEST 隐藏正式源码。
+`source-manifest.json` 使用逐文件精确列表，当前候选目标版本为 `1.0.6`，必须与同一提交内的 `VERSION` 一致。清单与源码必须来自同一个完整 40 位 Git commit；没有工作区复制、通配符发现或导出时重写文件。新增文件默认 `REVIEW_REQUIRED`，后续安装器与文档必须经过审查后显式加入清单。Java 主源码/正式资源与 frontend/src 的新增文件若未纳入，覆盖门禁拒绝导出；已审查的开发配置、开发页和未使用素材继续排除。发现范围不会自动将文件加入发行包，也不能通过改标 EXCLUDE_TEST 隐藏正式源码。
 
 ```powershell
 python scripts/release/release_source.py export --repo E:/Project/nexus-quant --commit <40-hex> --output E:/release-export --audit E:/release-audit.json
@@ -94,3 +94,7 @@ Python使用release/python-companion-source-manifest.json精确列表，通过sc
 ## v1.0.5候选来源
 
 仅逐文件纳入V105-01/02新增的8个正式生产依赖；覆盖规则、排除规则和开发测试边界不变。当前版本及独立Companion为1.0.5，V1～V52迁移与Python研究算法不变。七日云端运营证据不替代功能CI或Linux发行资格；原负收益、RETURN_TO_RESEARCH及已发布v1.0.4身份保持。候选源码、CI、Windows升级/恢复及离线Companion资格必须绑定实际结果，本阶段不创建Tag、Release Snapshot或GitHub Release。
+
+## v1.0.6 候选来源
+
+Self-Hosted 清单逐文件新增 14 份 Java 源码、6 份前端源码和 V53～V58 六份迁移，移除已删除的 PublicCaptureResponseReader.java。普通更新的来源是已发行的 v1.0.5/V52，目标为 V58。Windows 安装、非空升级、备份恢复和回滚资格须绑定同一个固定源码及安装包摘要。独立 Python Research Companion 使用同一提交的 Companion 清单和既有离线依赖锁。
