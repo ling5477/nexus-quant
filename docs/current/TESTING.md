@@ -15399,3 +15399,9 @@ GateZ冻结和最近功能接受pair保持：NQ-V104-03 / 46159c1e687d4ec1089b8d
 发行事实核验覆盖 GitHub Release `454867217` 的正式状态、Annotated Tag、Peeled Target、无父 Snapshot、全部 2238 个远端 blob 及六项资产的 ID、大小和 digest。当前摘要登记见 [STATUS](STATUS.md)。原发布前认证完整下载和发布后匿名完整下载均为 6/6 PASS，本轮按同一资产身份复用。候选安装、升级、恢复资格及七日自然观察沿用原证据。
 
 收口的交付范围为四份 current 文档。Authority、链接、Git diff 和两套发行投影排除检查覆盖该范围。准确文档候选与合并后的 CI 及清理结果登记在维护者报告 `NQ_V105_POST_RELEASE_CLOSEOUT.md`。历史 `FAILED`、`raw DIFFERENT`、条件 `SKIP` 和历史 CI 根因 `UNRESOLVED` 保留原结论。
+
+## v1.0.6 Windows 发行资格（2026-11-30）
+
+正式安装验证了首次改密门禁、运行角色、跨租户隔离、运行详情及中英文 Demo 关闭状态。Dashboard 和 Marketdata 使用隔离夹具显示公开来源不可用。非空升级从 132 张表至 134 张表，V1～V52 历史与 checksum 保留，V53～V58 各执行一次。32 张业务表的正式指纹匹配，调度运行时间与扫描游标时间另行比较。V58 备份恢复及 V52 主动回滚通过。
+
+两次故障更新均先读取实际 V58 历史，再占用任务前端端口。原更新均 exit 1，安装器恢复旧包和 V52 检查点。首次全表采样前的健康检查登录新增了一条会话，原比较失败保留。复验在登录前采样，业务指纹、Flyway 与稳定控制字段匹配。完整证据见维护者报告 `NQ_V106_RELEASE_READINESS.md`。 [资格范围](STATUS.md)

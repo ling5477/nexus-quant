@@ -20206,3 +20206,7 @@ GateZ冻结和最近功能接受pair保持：NQ-V104-03 / 46159c1e687d4ec1089b8d
 在 current 文档登记 v1.0.5 正式发行、Release ID `454867217`、固定 Qualified Source、无父 Snapshot、Annotated Tag 和六项资产摘要。Windows Self-Hosted、独立 Python Companion 及 v1.0.4/V52 → v1.0.5/V52 的限定升级资格见 [STATUS](STATUS.md)。原工作批次 `NQ-V105-RELEASE-READINESS` 与对应准确 CI 继续收录在 STATUS 的发行记录。收口后的入口为 `NQ-V106-PLAN / NOT_STARTED`。 [GitHub Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.5)
 
 七日净收益 -356.51 USDT、收益率 -3.557%、最大小时回撤 4.899%，策略盈利能力 `NOT_ESTABLISHED`，复盘 `RETURN_TO_RESEARCH / CLOSED`，窗后 41 笔成交单独保留。运行状态采用原收口证据。精确 PR、CI 和 Git 清理记录见维护者报告 `NQ_V105_POST_RELEASE_CLOSEOUT.md`。
+
+## NQ-V106-RELEASE-READINESS（2026-11-30）
+
+PR #117 固定 1.0.6 发行源码，清单包含 2,262 个文件和 V1～V58 迁移。独立源码检查通过。Windows 候选复用公开 1.0.5 包的 PostgreSQL 镜像，在三个独立安装目录完成安装、升级与恢复。任务结束后已停止测试实例，保留原包、数据库、备份、故障回执及采样。独立 Companion 冻结 ZIP 复核一致。下一项为正式发行。 [固定身份与资产](STATUS.md)
