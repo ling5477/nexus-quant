@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=82e8aa76c2b24354d1a7cace15534be6235998c1
 accepted_batch_acceptance_head=c997cd8204e83dda385c243a706f7c4bdca2cf87
 accepted_batch_ci_run=46335810290
-work_batch=NQ-V106-03-PR-CI-DELIVERY
+work_batch=NQ-V106-RELEASE-READINESS
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=42a158e0cb19243e9c44dc62c3a2fc5d6762ce5c
-work_batch_ci_run=46338542345
-next_action=NQ-V106-RELEASE-READINESS
+work_batch_commit=469f5e1ed37be4f191ce71fe2cd4cfa6e84b4b0b
+work_batch_ci_run=46353887926
+next_action=NQ-V106-RELEASE-PUBLICATION
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -30,6 +30,20 @@ private_trading=NOT_IMPLEMENTED
 nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
+
+## v1.0.6 发行准备资格（2026-11-30）
+
+**NQ_V106_RELEASE_READINESS_QUALIFIED / QUALIFIED_FOR_VERIFIED_SCOPE**。Windows 11 amd64 / Docker Desktop Linux Containers / PostgreSQL 16.15 上，固定 1.0.6/V58 正式候选通过全新安装、1.0.5/V52 非空升级、V58 备份恢复、主动回滚及迁移后故障自动恢复。当前公开版本为 v1.0.5/V52，下一项为 NQ-V106-RELEASE-PUBLICATION。LIVE 禁用，Kill Switch 为 ENGAGED。
+
+发行源码为 `469f5e1ed37be4f191ce71fe2cd4cfa6e84b4b0b`，tree 为 `78dbf9dcc294fe92c64e9d7f68e1713856b2f88f`。PR #117 与合并提交 `ab99648ea34ddfdd8478f2b6f63912f700b8ae81` 同 tree，两轮 CI 均 9/9 SUCCESS。 [Source PR](https://github.com/ling5477/nexus-quant/pull/117) · [Source CI](https://github.com/ling5477/nexus-quant/actions/runs/46353887926) · [合并后 CI](https://github.com/ling5477/nexus-quant/actions/runs/46356347714)
+
+| 冻结资产 | SHA256 |
+| --- | --- |
+| Windows Self-Hosted ZIP | `376997262c23e81607126975a0da5e127b0985d411665b387a172a369403597a` |
+| Windows Package Manifest | `77587e93f03e0b4af99c19395261b2a9f29091c9a6dee9e11fd15a02470bd78c` |
+| 独立 Python Companion ZIP | `179814de0494b0eaab5d97ed934d45b3c828ba59e533441920a448b15370ef91` |
+
+Companion 资格限于 Windows amd64、CPython 3.11.9、NumPy 2.3.5 的离线安装、CLI 与合成 Artifact 复现。Linux、macOS、ARM64 正式发行资格尚未建立。真实 OKX Demo 远端验证和生产部署未执行，策略盈利能力未建立。
 
 ## V106-03 OKX Demo 余额收口（2026-11-30）
 
@@ -60,7 +74,7 @@ IR-01、IR-02、IR-03 均为 `CLOSED`。P0 = 0，P1 = 0，P2 = 3，均为非阻�
 | IR-05：凭证撤销竞争错误分类 | `BACKLOG` |
 | IR-06：JDK 有限重试文档说明 | `BACKLOG` |
 
-V106-01、V106-02、V106-03 均已接受并收口。开发 Schema 为 V58，正式发行仍为 v1.0.5 / V52。真实 OKX Demo 远端联调、长期运行及稳定盈利能力未验证，服务器部署未执行。下一项 `NQ-V106-RELEASE-READINESS` 已登记，发行资格验证尚未启动。 [当前路线](ROADMAP.md)
+V106-01、V106-02、V106-03 均已接受并收口。上述功能收口时开发 Schema 为 V58，正式发行为 v1.0.5 / V52，下一项为发行准备。后续资格结果见本页上方及[当前路线](ROADMAP.md)。
 
 ## V106-02 OKX SPOT 公开行情快照收口（2026-11-27）
 

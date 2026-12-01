@@ -7,12 +7,12 @@ NexusQuant **v1.0.5 / RELEASED** 于 2026-11-23 08:51:51（北京时间）发布
 | V106-01 Bounded Continuous SIM | `ACCEPTED` | 有界 Continuous SIM 已交付。功能验收、PR CI 与合并后 CI 身份见 [STATUS](STATUS.md)。 |
 | V106-02 Public Market Snapshot | `ACCEPTED` | 首页和行情页共用 OKX SPOT 只读行情快照，显示最新公开成交价、近期 K 线及形成中／已闭合状态。 |
 | V106-03 OKX Demo Balance | `ACCEPTED` | OKX Demo 账户余额只读展示已交付，范围限获准 Demo 账户的所有者。 |
-| V106 Release Readiness | `NEXT / NOT_STARTED` | 发行资格验证入口为 `NQ-V106-RELEASE-READINESS`。 |
-| V106 Release Publication | `NOT_STARTED` | v1.0.6 正式发行尚未执行。 |
+| V106 Release Readiness | `QUALIFIED_FOR_VERIFIED_SCOPE` | Windows Self-Hosted 五项资格及独立 Python Companion 已通过。固定来源和冻结资产见 [STATUS](STATUS.md)。 |
+| V106 Release Publication | `NEXT / NOT_STARTED` | `NQ-V106-RELEASE-PUBLICATION`，等待正式发行指令。 |
 
 V106-02 已完成功能验收与源码交付。首页和行情页在可见且在线的「跟随最新」模式每 30 秒刷新，保留固定历史区间查询。形成中转闭合、同桶历史接管、来源冲突、断网和限流的验证范围及固定证据见 [STATUS](STATUS.md)。展示快照与历史入库、策略闭合行情、运行估值和交易写入隔离，开发 Schema 仍为 V58。
 
-v1.0.6 功能实现为 `COMPLETE`，功能范围收敛于 V106-01 至 V106-03。发行资格为 `NOT_STARTED`，正式发行执行状态为 `NOT_PERFORMED`。开发 Schema 为 V58，正式发行仍为 v1.0.5 / V52。真实 OKX Demo 远端联调、长期运行和稳定盈利能力未验证，生产部署未执行。 [V106-03 收口](STATUS.md#v106-03-okx-demo-余额收口2026-11-30)
+v1.0.6 功能范围为 V106-01 至 V106-03，功能实现为 `COMPLETE`。1.0.6/V58 已完成限定资格，正式发行执行状态为 `NOT_PERFORMED`。当前公开版本为 v1.0.5/V52。真实 OKX Demo 远端联调、长期运行和稳定盈利能力未验证，生产部署未执行。 [当前状态](STATUS.md)
 
 v1.0.5 七日运营验证通过，策略盈利能力为 `NOT_ESTABLISHED`，人工复盘结论为 `RETURN_TO_RESEARCH / CLOSED`。当前阶段、安全状态及下一项以 [STATUS](STATUS.md) 的机器区块为准。
 
