@@ -1,18 +1,19 @@
-## v1.0.6 当前开发路线与正式发行
+## v1.0.6 正式发行与收口
 
-NexusQuant **v1.0.5 / RELEASED** 于 2026-11-23 08:51:51（北京时间）发布，Release ID `454867217`，Flyway V52。正式 Snapshot 为 `d64e8810dde605ca56c0c770e8b41eb4b7100667`，六项资产摘要及 Windows Self-Hosted、独立 Python Companion、普通升级限定范围见 [STATUS](STATUS.md)。 [GitHub Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.5)
+NexusQuant **v1.0.6 / RELEASED** 于 2026-12-02 11:53:02（北京时间）公开，Release ID `465784571`，Flyway V58。正式 Snapshot、六项资产及 Windows Self-Hosted、独立 Python Companion 和普通升级限定范围见 [STATUS](STATUS.md)。 [GitHub Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
 
 | 阶段 | 状态 | 范围 |
 | --- | --- | --- |
-| V106-01 Bounded Continuous SIM | `ACCEPTED` | 有界 Continuous SIM 已交付。功能验收、PR CI 与合并后 CI 身份见 [STATUS](STATUS.md)。 |
-| V106-02 Public Market Snapshot | `ACCEPTED` | 首页和行情页共用 OKX SPOT 只读行情快照，显示最新公开成交价、近期 K 线及形成中／已闭合状态。 |
-| V106-03 OKX Demo Balance | `ACCEPTED` | OKX Demo 账户余额只读展示已交付，范围限获准 Demo 账户的所有者。 |
-| V106 Release Readiness | `QUALIFIED_FOR_VERIFIED_SCOPE` | Windows Self-Hosted 五项资格及独立 Python Companion 已通过。固定来源和冻结资产见 [STATUS](STATUS.md)。 |
-| V106 Release Publication | `NEXT / NOT_STARTED` | `NQ-V106-RELEASE-PUBLICATION`，等待正式发行指令。 |
+| V106-01 Bounded Continuous SIM | `ACCEPTED / CLOSED` | 有界 Continuous SIM 已交付。功能验收、PR CI 与合并后 CI 身份见 [STATUS](STATUS.md)。 |
+| V106-02 Public Market Snapshot | `ACCEPTED / CLOSED` | 首页和行情页共用 OKX SPOT 只读行情快照，显示最新公开成交价、近期 K 线及形成中／已闭合状态。 |
+| V106-03 OKX Demo Balance | `ACCEPTED / CLOSED` | OKX Demo 账户余额只读展示已交付，范围限获准 Demo 账户的所有者。 |
+| V106 Release Readiness | `COMPLETE` | Windows Self-Hosted 五项资格及独立 Python Companion 已通过。固定来源和冻结资产见 [STATUS](STATUS.md)。 |
+| V106 Release Publication | `COMPLETE` | 正式 Release 已公开，原发布前认证及发布后匿名完整下载均为 6/6 PASS。 |
+| V106 Post-release Closeout | `IN_PROGRESS` | 发行事实已登记，等待准确文档 CI 和 Authority 绑定。 |
 
 V106-02 已完成功能验收与源码交付。首页和行情页在可见且在线的「跟随最新」模式每 30 秒刷新，保留固定历史区间查询。形成中转闭合、同桶历史接管、来源冲突、断网和限流的验证范围及固定证据见 [STATUS](STATUS.md)。展示快照与历史入库、策略闭合行情、运行估值和交易写入隔离，开发 Schema 仍为 V58。
 
-v1.0.6 功能范围为 V106-01 至 V106-03，功能实现为 `COMPLETE`。1.0.6/V58 已完成限定资格，正式发行执行状态为 `NOT_PERFORMED`。当前公开版本为 v1.0.5/V52。真实 OKX Demo 远端联调、长期运行和稳定盈利能力未验证，生产部署未执行。 [当前状态](STATUS.md)
+v1.0.6/V58 的功能范围为 V106-01 至 V106-03。真实 OKX Demo 远端联调、长期运行和稳定盈利能力未验证，生产部署未执行。 [当前状态](STATUS.md)
 
 v1.0.5 七日运营验证通过，策略盈利能力为 `NOT_ESTABLISHED`，人工复盘结论为 `RETURN_TO_RESEARCH / CLOSED`。当前阶段、安全状态及下一项以 [STATUS](STATUS.md) 的机器区块为准。
 
