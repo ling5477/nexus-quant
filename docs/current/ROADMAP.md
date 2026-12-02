@@ -9,7 +9,9 @@ NexusQuant **v1.0.6 / RELEASED** 于 2026-12-02 11:53:02（北京时间）公开
 | V106-03 OKX Demo Balance | `ACCEPTED / CLOSED` | OKX Demo 账户余额只读展示已交付，范围限获准 Demo 账户的所有者。 |
 | V106 Release Readiness | `COMPLETE` | Windows Self-Hosted 五项资格及独立 Python Companion 已通过。固定来源和冻结资产见 [STATUS](STATUS.md)。 |
 | V106 Release Publication | `COMPLETE` | 正式 Release 已公开，原发布前认证及发布后匿名完整下载均为 6/6 PASS。 |
-| V106 Post-release Closeout | `IN_PROGRESS` | 发行事实已登记，等待准确文档 CI 和 Authority 绑定。 |
+| V106 Post-release Closeout | `COMPLETE` | 已将准确文档 CI 绑定至 Authority。合并、合并后 CI 与清理证据见维护者报告 `NQ_V106_POST_RELEASE_CLOSEOUT.md`。 |
+
+v1.0.6 状态为 **`RELEASED / CLOSED`**。下一项为 **`NQ-V107-PLAN / NOT_STARTED`**。
 
 V106-02 已完成功能验收与源码交付。首页和行情页在可见且在线的「跟随最新」模式每 30 秒刷新，保留固定历史区间查询。形成中转闭合、同桶历史接管、来源冲突、断网和限流的验证范围及固定证据见 [STATUS](STATUS.md)。展示快照与历史入库、策略闭合行情、运行估值和交易写入隔离，开发 Schema 仍为 V58。
 

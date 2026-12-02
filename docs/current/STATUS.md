@@ -14,10 +14,10 @@ accepted_batch_implementation_commit=82e8aa76c2b24354d1a7cace15534be6235998c1
 accepted_batch_acceptance_head=c997cd8204e83dda385c243a706f7c4bdca2cf87
 accepted_batch_ci_run=46335810290
 work_batch=NQ-V106-POST-RELEASE-CLOSEOUT
-work_batch_status=IMPLEMENTED|SELF_REVIEWED
-work_batch_commit=NONE
-work_batch_ci_run=NOT_RUN
-next_action=NQ-V106-CLOSEOUT-COMMIT
+work_batch_status=ACCEPTED|CI_GREEN
+work_batch_commit=236ddb73c3a4b6587e6b0e941d67245d0e46af30
+work_batch_ci_run=46822023109
+next_action=NQ-V107-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -83,7 +83,7 @@ Linux、macOS、ARM64 未取得正式发行资格，其他直接升级路径和�
 
 v1.0.5 原七日窗口净收益 −356.51 USDT，收益率 −3.557%，`Operational Validation=PASS`，`Strategy Profitability=NOT_ESTABLISHED`，`Research Review=RETURN_TO_RESEARCH / CLOSED`。该运营验证属于 v1.0.5 的封存历史。 [历史观察](TESTING.md)
 
-原 `NQ-V106-RELEASE-READINESS / ACCEPTED|CI_GREEN` 的 work pair 为 Qualified Source `469f5e1ed37be4f191ce71fe2cd4cfa6e84b4b0b` 与 CI `46353887926`。本轮文档提交、PR 与合并 CI 由维护者报告 `NQ_V106_POST_RELEASE_CLOSEOUT.md` 登记。
+原 `NQ-V106-RELEASE-READINESS / ACCEPTED|CI_GREEN` 的 work pair 为 Qualified Source `469f5e1ed37be4f191ce71fe2cd4cfa6e84b4b0b` 与 CI `46353887926`。本轮 Authority 的 work pair 绑定发行事实提交 `236ddb73c3a4b6587e6b0e941d67245d0e46af30` 与 PR #119 的 CI `46822023109` attempt 1，9/9 SUCCESS。最终 PR head、合并后 CI 与清理记入维护者报告 `NQ_V106_POST_RELEASE_CLOSEOUT.md`。 [发行事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/46822023109/attempts/1)
 
 ## 历史记录：v1.0.6 发行准备资格（2026-11-30）
 
