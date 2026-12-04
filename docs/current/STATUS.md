@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V106-03-OKX-DEMO-BALANCE
+accepted_batch=NQ-V107-02-STRATEGY-RESEARCH-DECISION
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=82e8aa76c2b24354d1a7cace15534be6235998c1
-accepted_batch_acceptance_head=c997cd8204e83dda385c243a706f7c4bdca2cf87
-accepted_batch_ci_run=46335810290
-work_batch=NQ-V106-POST-RELEASE-CLOSEOUT
+accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
+accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
+accepted_batch_ci_run=47091248990
+work_batch=NQ-V107-02-PR-CI-DELIVERY
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=236ddb73c3a4b6587e6b0e941d67245d0e46af30
-work_batch_ci_run=46822023109
-next_action=NQ-V107-PLAN
+work_batch_commit=27825c3734ffb27f2b488d57023237b0d62f157b
+work_batch_ci_run=47094670511
+next_action=NQ-V107-RELEASE-READINESS
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -30,6 +30,62 @@ private_trading=NOT_IMPLEMENTED
 nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
+
+## NexusQuant v1.0.7 功能收口
+
+**`V107_FUNCTIONAL_SCOPE = COMPLETE`**。开发 Schema 为 Flyway V58，当前正式发行仍为 v1.0.6/V58。唯一下一项为 `NQ-V107-RELEASE-READINESS / NOT_STARTED`，v1.0.7 Release Publication 为 `NOT_STARTED`。`LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`、`AI=NOT_STARTED`、`DH_RUNTIME=NOT_INTEGRATED`、`STRATEGY_PROFITABILITY=NOT_ESTABLISHED`。 [路线](ROADMAP.md)
+
+### V107-01 真实历史研究基线
+
+**`NQ_V107_01_HISTORICAL_RESEARCH_BASELINE_PASS / ACCEPTED / CLOSED`**。固定 OKX SPOT BTC-USDT 与 ETH-USDT 1h 窗口为 `[2026-06-05T00:00:00Z, 2026-12-02T00:00:00Z)`，覆盖 180 个完整 UTC 日。两份 Dataset 各 4,320 根闭合 K 线，均为 `READY / OK`、缺口 0。Dataset V2 为 2/2 VERIFIED，两次独立读回逐字节相同。
+
+| 标的 | Dataset ID | V2 ID |
+| --- | --- | --- |
+| BTC-USDT | `620ef07a-533d-5443-889f-49c10b2ad391` | `1d0d9b16-c905-459b-aa0a-5ecf9a3ca8e5` |
+| ETH-USDT | `48c2b71f-6901-5250-bb9d-14a2cee2aced` | `d6f646aa-c743-404d-b468-7b0d8d8ea1be` |
+
+| 标的 | Content SHA-256 | Source SHA-256 | Manifest SHA-256 |
+| --- | --- | --- | --- |
+| BTC-USDT | `73383a760ca6d23426f415f667384ae8046ae70652fc90b341a8ad816d8b9663` | `dcc2b41cd1d2b885da2e31de8b62908302239540a32a5c7a4caf8eb676612b13` | `479b2816b7f8e56e1a70081e2f4b38d4bc7c83205b109cded19966d9f02bfb79` |
+| ETH-USDT | `53a297bf74592737aa8459c497f0c5d746d4a4814a722f6bcdef1bba762293ef` | `0a6931066be548a12e762f4392784e7311dfb43be173a16db0f413aca17bba32` | `cfc7216ebb4c2c07cd677a21a876dfe1a9b21b715d08621addb454335e151a62` |
+
+| 冻结证据 | SHA-256 |
+| --- | --- |
+| 研究协议 `research-protocol.json` | `470f21984d4f5893a2085dc76b6292b3e4f48d50f5312e14fbccacb6d756cf2c` |
+| 数据绑定 `data-binding-manifest.json` | `6a70f10e5a959b373a099c6381e7d52d358bae9c6a913bc36b0c355185936e49` |
+
+OKX 公开响应的页级实际观察时点、正式接入的回环消费时点和 V2 持久化时点各自记录。回放 `availableAt=openTime+1h` 是 `CLOSED_HOURLY_BOUNDARY_V1 / EXPERIMENT_ASSUMPTION`，历史生产发布时间无证据。交易规则使用采集时观察的 `CURRENTLY_OBSERVED_PUBLIC_RULES`，研究期间逐时点规则未验证。BTC 的原始计价币成交量完整保留，3,888 根的规范化 `quoteVolume` 按既有 `numeric(38,8)` 舍入，最大绝对差 `0.000000005`。原精度检查失败与复验均保留。
+
+原隔离 PostgreSQL 17.7 集群 `7714907466620845164` 通过正常崩溃恢复进入 ready。Flyway V58 校验 58/58，失败 0。基线准备前后核对 77 张相关表的行数和内容指纹，原失败、恢复、正式事实和关停证据保留于维护者报告 `NQ_V107_01_HISTORICAL_RESEARCH_BASELINE.md` 和任务归档 `nq-v107-01-20261203`。
+
+### V107-02 策略研究决策
+
+**`NQ_V107_02_STRATEGY_RESEARCH_DECISION_PASS`**、**`NQ_V107_02_PR_CI_DELIVERY_PASS / ACCEPTED / CLOSED`**。98 个逻辑 Run 与 98 次 Attempt 全部成功。两种策略的证据均充分，经济判定均为 `REJECTED`。两种策略在 BTC 上各有 1 个正收益 OOS 窗口，门槛为 2 个，最终 Holdout 净收益均为负。合格候选数为 0，选中 SIM 候选为 `NONE`，Owner 确认为 `NOT_APPLICABLE`。
+
+| 策略 | 标的 | 三折 OOS 平均净收益 | Holdout 净收益 |
+| --- | --- | ---: | ---: |
+| SMA | BTC-USDT | -3.3587% | -14.1628% |
+| SMA | ETH-USDT | -4.5293% | -11.0299% |
+| Channel Breakout | BTC-USDT | +0.0299% | -4.1274% |
+| Channel Breakout | ETH-USDT | +1.3465% | -4.5506% |
+
+表格为展示精度，经济判定按冻结 Evaluation 完整数值。SMA 的 BTC 最终训练参数为 `window=48`，研究版本为 `sv-466a0460-f7c5-420b-bd90-f6dcabb788d5`。Channel Breakout 的最终训练参数为 `entryLookbackBars=72`、`exitLookbackBars=12`，研究版本为 `sv-2b9dbf03-ea94-404c-ab9c-c407e28fb770`。两者均以 `investedExposure=0.5` 原样用于 ETH 确认。
+
+| 证据 | 固定身份 |
+| --- | --- |
+| 原执行候选文件库存 SHA-256 | `c1d94e66ae0a14f4e1e2ecd587bd0629a41288e7a54f69ec001f78368609377a`，冻结于提交前 |
+| `research-decision-record-01.json` 文件 SHA-256 | `85dd0151d01931e32c99facb3d57a8077be164e7bab7af10a09a2b32e91fd7c0` |
+| 评审判定 SHA-256 | `b2148980708a82ccf41384e7fc545b1eb2290a96e71c7928e01fe9e552bf3070` |
+| 实现提交及 PR HEAD | `eaa3ecdb69ae498db8942e30699d9cd3eeb48164` · [PR #120](https://github.com/ling5477/nexus-quant/pull/120) |
+| PR exact-head CI | 9/9 SUCCESS · [47091248990 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47091248990/attempts/1) |
+| Merge commit / Tree | `27825c3734ffb27f2b488d57023237b0d62f157b` / `fee6ba6a4019f06d5fd5c07b84a2bbbfe26ca7b1` |
+| 合并后 dev exact-head CI | 9/9 SUCCESS · [47094670511 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47094670511/attempts/1) |
+
+冻结评审件及维护者报告 `NQ_V107_02_STRATEGY_RESEARCH_DECISION.md` 保留完整判定规则、最终训练排名、基准及压力结果。原公开规则回环失败和恢复证据、原历史暴露、77 张表对账和 98 组身份复验保留于 `nq-v107-02-20261203` 及 `NQ_V107_02_PR_CI_DELIVERY.md`。研究局限随判定保留为 `SOURCE_EXPERIMENT_ALREADY_EVALUATED_FULL_DATASET_NOT_PRISTINE`、`BTC_OOS_EVALUATES_FOLD_SELECTION`、`ETH_IS_CROSS_SYMBOL_CONFIRMATION` 和 `HOLDOUT_INFORMS_FINAL_TIE_BREAK`。本次文档交付有独立的 PR 和 CI，机器区块继续绑定原技术接受与交付身份。 [预览合同](API.md#研究决策预览)
+
+### V107-03 无合格候选处置
+
+**`CLOSED / NO_QUALIFIED_CANDIDATE`**。这是批准研究流程的正常结束分支。合格候选数 0，选中候选 `NONE`，Owner 确认 `NOT_APPLICABLE`。Seed capture、策略激活和 Backtest Publish 均为 `NOT_PERFORMED`，Paper Run 为 `NOT_CREATED`，Continuous SIM 与 Forward observation 为 `NOT_STARTED`。七日自然 SIM 验证未执行。
 
 ## NexusQuant v1.0.6 正式发行（2026-12-02）
 

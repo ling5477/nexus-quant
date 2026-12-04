@@ -1,3 +1,14 @@
+## v1.0.7 历史研究与功能收口
+
+| 阶段 | 状态 | 范围 |
+| --- | --- | --- |
+| V107-01 历史研究基线 | `ACCEPTED / CLOSED` | 两份 OKX SPOT BTC-USDT、ETH-USDT 1h Dataset V2 完成冻结与独立读回，每份 4,320 根，缺口 0。 |
+| V107-02 策略研究决策 | `ACCEPTED / CLOSED` | 98 个逻辑 Run 全部成功，SMA 与 Channel Breakout 均为 `REJECTED`，只读决策预览已交付。 |
+| V107-03 研究至 SIM | `CLOSED / NO_QUALIFIED_CANDIDATE` | 合格候选 0，Owner 确认不适用，未捕获种子、激活、发布或启动前向 SIM。 |
+| V107 Functional Scope | `COMPLETE` | 已接受技术身份、原研究结果及无候选处置见 [STATUS](STATUS.md#nexusquant-v107-功能收口)。 |
+| V107 Release Readiness | `NEXT / NOT_STARTED` | 唯一下一项为 `NQ-V107-RELEASE-READINESS`。 |
+| V107 Release Publication | `NOT_STARTED` | 当前正式发行仍为 v1.0.6/V58，开发 Schema 为 V58。 |
+
 ## v1.0.6 正式发行与收口
 
 NexusQuant **v1.0.6 / RELEASED** 于 2026-12-02 11:53:02（北京时间）公开，Release ID `465784571`，Flyway V58。正式 Snapshot、六项资产及 Windows Self-Hosted、独立 Python Companion 和普通升级限定范围见 [STATUS](STATUS.md)。 [GitHub Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
@@ -11,7 +22,7 @@ NexusQuant **v1.0.6 / RELEASED** 于 2026-12-02 11:53:02（北京时间）公开
 | V106 Release Publication | `COMPLETE` | 正式 Release 已公开，原发布前认证及发布后匿名完整下载均为 6/6 PASS。 |
 | V106 Post-release Closeout | `COMPLETE` | 已将准确文档 CI 绑定至 Authority。合并、合并后 CI 与清理证据见维护者报告 `NQ_V106_POST_RELEASE_CLOSEOUT.md`。 |
 
-v1.0.6 状态为 **`RELEASED / CLOSED`**。下一项为 **`NQ-V107-PLAN / NOT_STARTED`**。
+v1.0.6 状态为 **`RELEASED / CLOSED`**。当时登记的下一项为 `NQ-V107-PLAN / NOT_STARTED`，当前阶段见 [STATUS](STATUS.md)。
 
 V106-02 已完成功能验收与源码交付。首页和行情页在可见且在线的「跟随最新」模式每 30 秒刷新，保留固定历史区间查询。形成中转闭合、同桶历史接管、来源冲突、断网和限流的验证范围及固定证据见 [STATUS](STATUS.md)。展示快照与历史入库、策略闭合行情、运行估值和交易写入隔离，开发 Schema 仍为 V58。
 
