@@ -1,5 +1,22 @@
 # Current API
 
+## 研究决策预览
+
+`POST /api/research-decisions/preview` 接收 `application/json`，沿用 Self-Hosted POST 的 `ADMIN` 或 `OPERATOR` 角色门禁。Java 使用当前认证的 `LOCAL` Tenant 与 Owner，并核对冻结数据绑定中的相同身份。请求体包含原协议与原绑定的 UTF-8 文本 `protocolJson`、`dataBindingJson`，以及 `sma`、`channel` 两组验证身份。每组的 `btcValidationId`、`ethValidationId` 为可空 UUID，缺少验证身份会作为缺证处理。服务端复用正式 Dataset V2、策略版本、实验、Trial、Attempt、Run、Evaluation，核对窗口、成本与适用性，并在超时 30 秒的只读 `REPEATABLE_READ` 事务中重新计算判定。
+
+HTTP 200 返回 `{decisionSha256, decision}`。`decision` 包含两种策略各自的证据、逐项规则及判定 `ACCEPTED_FOR_SIM`、`REJECTED` 或 `INSUFFICIENT_EVIDENCE`，以及候选计数、选中身份、Owner 确认状态和研究局限。浏览器在本地读取最多 1 MiB 的评审件，只向服务端发送其 `request`，并在返回的正式判定摘要与文件声明不同时拒绝显示。SHA-256 用于对照判定身份，显示内容来自服务端复算。
+
+服务端配置 `nq.research-decision.protocol-sha256` 和 `nq.research-decision.data-binding-sha256` 必须同时为有效的 64 位小写十六进制 SHA-256。请求体上限为 128 KiB（131,072 字节），采用有界读入。Controller 对外层 JSON 及验证身份对象拒绝重复键、未知字段、错误格式和尾随 JSON。错误沿用统一 `ApiErrorResponse`，下表中的原因由控制器或服务作为消息提供。
+
+| HTTP | 响应或触发条件 |
+| --- | --- |
+| 400 | 解析失败 `RESEARCH_DECISION_REQUEST_INVALID`，原协议或绑定文本摘要不符 `RESEARCH_CONTRACT_DIGEST_MISMATCH`，或固定合同 schema/交叉绑定不符 `RESEARCH_CONTRACT_SCHEMA_MISMATCH`。 |
+| 404 | 非 `LOCAL` Tenant、绑定的 Owner 或 Tenant 与认证身份不符，或引用的验证/事实当前不可见。 |
+| 409 | 两项配置中任一缺失或无效，`RESEARCH_CONTRACT_NOT_CONFIGURED`。 |
+| 413 | JSON 请求体超过 128 KiB，`RESEARCH_DECISION_BYTE_LIMIT`。 |
+
+该入口仅预览已配置合同下的正式研究事实。服务端请求不接收文件路径或外部经济结果，不写入审批记录，不授予策略激活、发布或交易权限。 [实现交付](https://github.com/ling5477/nexus-quant/pull/120)
+
 ## 公开现货行情快照
 
 `GET /api/marketdata/public-snapshot` 沿用 Self-Hosted 已认证 GET 的角色与租户范围，并返回 `Cache-Control: no-store`。查询参数为 `exchangeCode=OKX`、`marketType=SPOT`、可见目录中的启用现货 `symbol` 及 `interval`（`1m`、`5m`、`15m`、`1h`、`4h`、`1d`）。不支持的组合返回 400 和 `PUBLIC_MARKET_SNAPSHOT_UNSUPPORTED`。
