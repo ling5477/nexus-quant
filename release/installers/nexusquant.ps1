@@ -41,9 +41,11 @@ function Assert-NoReparseTree([string]$Path) {
         }
     }
 }
+function Get-ResearchDecisionDigestKeys { @('NQ_RESEARCH_DECISION_PROTOCOL_SHA256','NQ_RESEARCH_DECISION_DATA_BINDING_SHA256') }
 function Remove-RuntimeEnvironment([Diagnostics.ProcessStartInfo]$Info) {
     # Compose 的 shell 环境优先于 --env-file；仅清洗子进程，避免越过安装身份或读取其他数据目录。
     $names = @('NQ_HOME','NQ_VERSION','SOURCE_SHA','RELEASE_SOURCE_HASH','SCHEMA_VERSION','PACKAGE_MANIFEST_SHA256','AUTO_UPDATE','ARCH','RUNTIME_PROFILE','BACKEND_IMAGE','FRONTEND_IMAGE','POSTGRES_IMAGE','BACKEND_MEMORY','BACKEND_CPUS','FRONTEND_MEMORY','FRONTEND_CPUS','POSTGRES_MEMORY','POSTGRES_CPUS','DB_PASSWORD','RUNTIME_DB_PASSWORD','DB_ROLE_FORMAT','JWT_SECRET','CREDENTIALS_KEY','FRONTEND_PORT','BACKEND_PORT','PROJECT_NAME')
+    $names += Get-ResearchDecisionDigestKeys
     foreach ($name in @($Info.EnvironmentVariables.Keys)) {
         if ($name -in $names -or $name -like 'COMPOSE_*' -or $name -eq 'DOCKER_DEFAULT_PLATFORM') { $Info.EnvironmentVariables.Remove($name) }
     }
@@ -101,7 +103,23 @@ function Parse-Metadata([string]$Text) {
     return $result
 }
 function Read-Env([string]$Path) { Parse-Metadata ([IO.File]::ReadAllText($Path)) }
-function Read-Config { Read-Env (Join-Path $InstallRoot 'config/runtime.env') }
+function Read-RuntimeConfig([string]$Path) {
+    if ((Get-Item -LiteralPath $Path).Length -gt 16384) { throw 'Runtime configuration is too large' }
+    $raw = (New-Object Text.UTF8Encoding($false,$true)).GetString([IO.File]::ReadAllBytes($Path))
+    if ($raw.StartsWith([string][char]0xFEFF,[StringComparison]::Ordinal) -or $raw.Contains("`r") -or -not $raw.EndsWith("`n",[StringComparison]::Ordinal)) { throw 'Runtime configuration must be UTF-8 LF metadata' }
+    $config = Parse-Metadata $raw
+    $required = @('NQ_HOME','NQ_VERSION','SOURCE_SHA','RELEASE_SOURCE_HASH','SCHEMA_VERSION','PACKAGE_MANIFEST_SHA256','AUTO_UPDATE','ARCH','RUNTIME_PROFILE','BACKEND_IMAGE','FRONTEND_IMAGE','POSTGRES_IMAGE','BACKEND_MEMORY','BACKEND_CPUS','FRONTEND_MEMORY','FRONTEND_CPUS','POSTGRES_MEMORY','POSTGRES_CPUS','DB_PASSWORD','JWT_SECRET','CREDENTIALS_KEY','FRONTEND_PORT','BACKEND_PORT','PROJECT_NAME')
+    $digests = Get-ResearchDecisionDigestKeys
+    $known = $required + @('DB_ROLE_FORMAT','RUNTIME_DB_PASSWORD') + $digests
+    foreach ($key in $config.Keys) { if ($key -cnotin $known) { throw 'Unknown runtime configuration field' } }
+    foreach ($key in $required) { if (-not $config[$key]) { throw 'Missing runtime configuration field' } }
+    foreach ($key in $digests) {
+        # 旧安装允许省略，空字符串与省略都保持预览默认禁用。
+        if ($config[$key] -and $config[$key] -cnotmatch '^[a-f0-9]{64}$') { throw ('Invalid research decision SHA-256 field: ' + $key) }
+    }
+    return $config
+}
+function Read-Config { Read-RuntimeConfig (Join-Path $InstallRoot 'config/runtime.env') }
 function File-Hash([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 function Assert-Hash([string]$Path, [string]$Expected) {
     if ($Expected -cnotmatch '^[a-f0-9]{64}$' -or (File-Hash $Path) -cne $Expected) { throw 'Release or backup checksum mismatch' }
@@ -415,7 +433,7 @@ function Validate-Backup([string]$Path) {
     foreach ($pair in @(@('database.dump','DATABASE_SHA256'),@('runtime.env','CONFIG_SHA256'),@('assets/package.env','PACKAGE_MANIFEST_SHA256'),@('assets/VERSION','VERSION_SHA256'))) { [void](Assert-SafePath (Join-Path $Path $pair[0])); Assert-Hash (Join-Path $Path $pair[0]) $manifest[$pair[1]] }
     $package = Read-Env (Join-Path $Path 'assets/package.env')
     foreach ($pair in @(@('compose.yml','COMPOSE_SHA256'),@('runtime.yml','RUNTIME_SHA256'),@('nexusquant.ps1','PS_INSTALLER_SHA256'),@('nexusquant.sh','SH_INSTALLER_SHA256'))) { [void](Assert-SafePath (Join-Path $Path ('assets/' + $pair[0]))); Assert-Hash (Join-Path $Path ('assets/' + $pair[0])) $package[$pair[1]] }
-    $saved = Read-Env (Join-Path $Path 'runtime.env')
+    $saved = Read-RuntimeConfig (Join-Path $Path 'runtime.env')
     Assert-DatabaseRoleConfig $saved
     Assert-ImageMembership $saved $package
     foreach ($key in @('JWT_SECRET','CREDENTIALS_KEY','DB_PASSWORD')) { if ($saved[$key] -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid protected backup configuration' } }
@@ -753,6 +771,10 @@ try {
             Write-Metadata $pendingRestorePath @{FORMAT='1'; BACKUP_PATH=$backup.Path; BACKUP_MANIFEST_SHA256=$backupManifestHash; PHASE='DB_MAY_CHANGE'}
             Restore-Database $backup.Path
             foreach ($key in @('JWT_SECRET','CREDENTIALS_KEY')) { $config[$key]=$backup.Config[$key] }
+            foreach ($key in (Get-ResearchDecisionDigestKeys)) {
+                if ($backup.Config.ContainsKey($key)) { $config[$key]=$backup.Config[$key] }
+                else { $config.Remove($key) }
+            }
             if ([int]$config.SCHEMA_VERSION -ge 35) { foreach ($key in @('DB_ROLE_FORMAT','RUNTIME_DB_PASSWORD')) { $config[$key]=$backup.Config[$key] } }
             Write-Metadata (Join-Path $InstallRoot 'config/runtime.env') $config; Start-Runtime -ForceRecreate
             Remove-Item -LiteralPath $pendingRestorePath -Force

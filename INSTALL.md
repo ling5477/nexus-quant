@@ -1,8 +1,10 @@
-# NexusQuant 1.0.6 候选安装范围
+# NexusQuant 1.0.7 候选安装范围
 
-Self-Hosted 的验证目标为 Windows 11 amd64、已运行 Linux 容器的 Docker Desktop、PostgreSQL 16.15 和 Flyway V58。普通升级资格覆盖从正式 v1.0.5/V52 出发的路径，当前状态为 `PENDING_CANDIDATE_QUALIFICATION`。升级需要从独立可信来源取得目标包 Manifest SHA256，并保留旧包的 PostgreSQL 镜像身份。回滚恢复到停写后的更新前备份检查点。
+Self-Hosted 的验证目标为 Windows 11 amd64、已运行 Linux 容器的 Docker Desktop、PostgreSQL 16.15 和 Flyway V58。候选普通升级路径为正式 v1.0.6/V58 → v1.0.7/V58，状态为 `PENDING_CANDIDATE_QUALIFICATION`。升级需要从独立可信来源取得目标包 Manifest SHA256，并保留旧包的 PostgreSQL 镜像身份。回滚恢复到停写后的更新前备份检查点。
 
-独立 Python Research Companion 1.0.6 的验证目标为 Windows amd64、CPython 3.11.9 和 NumPy 2.3.5。当前可安装的正式版及校验方法见 [v1.0.5 正式发行记录](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.5)。下文保留各历史版本的安装与升级说明。
+安装目录的 `config/runtime.env` 可选用 `NQ_RESEARCH_DECISION_PROTOCOL_SHA256` 与 `NQ_RESEARCH_DECISION_DATA_BINDING_SHA256` 配置已批准的研究合同。两值非空时均须是 64 位小写十六进制摘要，任一缺失或为空时，预览保持 HTTP 409。应用重启以读取已验证配置。
+
+独立 Python Research Companion 1.0.7 的验证目标为 Windows amd64、CPython 3.11.9 和 NumPy 2.3.5。下文保留各历史版本的安装与升级说明。 [v1.0.6 正式发行记录](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
 
 # NexusQuant 1.0.4安装与运维
 

@@ -52,6 +52,8 @@ services:
       NQ_OKX_WS_ENABLED: 'false'
       NQ_BINANCE_WS_ENABLED: 'false'
       NQ_CONTINUOUS_SIM_ENABLED: 'true'
+      SPRING_APPLICATION_JSON: >-
+        {"nq.research-decision.protocol-sha256":"${NQ_RESEARCH_DECISION_PROTOCOL_SHA256:-}","nq.research-decision.data-binding-sha256":"${NQ_RESEARCH_DECISION_DATA_BINDING_SHA256:-}"}
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/opt/nexusquant/runtime.yml
     volumes:
       - ./runtime.yml:/opt/nexusquant/runtime.yml:ro

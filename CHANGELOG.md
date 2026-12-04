@@ -1,3 +1,9 @@
+# 1.0.7 — 发行候选
+
+- 使用冻结研究协议和数据绑定复算跨实验研究决策，可在实验页只读预览。原 SMA 和 Channel Breakout 均为 `REJECTED`，合格 SIM 候选为 0。
+- Self-Hosted 安装配置支持可选的研究合同摘要，缺少合同配置时预览保持禁用。数据库仍为 Flyway V58，无新增迁移。
+- Windows Self-Hosted 和独立 Python Research Companion 1.0.7 处于 `PENDING_CANDIDATE_QUALIFICATION`。
+
 # 1.0.6 — 发行候选
 
 - 有界 Continuous SIM 在运行详情中展示生命周期和终止状态。无法证明首次 END 意图的历史运行保留自动恢复阻断。
