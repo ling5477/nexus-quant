@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_ci_run=47091248990
-work_batch=NQ-V107-02-PR-CI-DELIVERY
+work_batch=NQ-V107-RELEASE-READINESS
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=27825c3734ffb27f2b488d57023237b0d62f157b
-work_batch_ci_run=47094670511
-next_action=NQ-V107-RELEASE-READINESS
+work_batch_commit=74b005a13f9572785bd3c5b6da37a23c37f607cf
+work_batch_ci_run=47274833037
+next_action=NQ-V107-RELEASE-PUBLICATION
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -31,9 +31,30 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## NexusQuant v1.0.7 发行资格
+
+**`NQ_V107_RELEASE_READINESS_QUALIFIED / QUALIFIED_FOR_VERIFIED_SCOPE`**。Self-Hosted 的资格范围为 Windows 11 amd64、Docker Desktop Linux Containers、PostgreSQL 16.15 和 Flyway V58。已验证正式 v1.0.6/V58 到 v1.0.7/V58 的非空普通升级。独立 Python Research Companion 的资格范围为 Windows amd64、CPython 3.11.9 和 NumPy 2.3.5。Linux、macOS、ARM64 平台尚未取得本版正式发行资格。
+
+| 发行候选身份 | 值 |
+| --- | --- |
+| Qualified Source / Tree | `74b005a13f9572785bd3c5b6da37a23c37f607cf` / `8fe02cec1f9612069b90e1662e210e66b7814f39` |
+| Source Manifest SHA-256 | `951c433f8f08c6744c9581c393ceeac072000ef2ff99a03fc32779ca17ecf489` |
+| Release Source Hash | `8ec004c9b5af6c8755c240fe811f1abae1188727a45ef5e56e56e6771a828556` |
+| Source Merge | `8351c4a8e48b4dd60edc794a5f6ca3279002cb6b`，与 Qualified Source 同树 |
+| Source PR / exact-head CI | [PR #122](https://github.com/ling5477/nexus-quant/pull/122) · [47274833037 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47274833037/attempts/1) · 9/9 SUCCESS |
+| 源码合并后 exact-head CI | [47278163627 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47278163627/attempts/1) · 9/9 SUCCESS |
+| Windows 候选 ZIP / Package Manifest SHA-256 | `700f10d63fedae26a87d6521b078669e5e8e29c7d0b349e92a1a3d0a33d11c98` / `aba96c06ce91c1e3bccf38825379fc91cb7e7f9b11e70a7ac701696227282a20` |
+| Python Companion ZIP / Wheel SHA-256 | `4f42e2a0282283c6047ffdf1dcf017ceb3c5f9f6b168e6e3a9d1fc35f95cc91e` / `bab426c4567d26225caa111f41edfb5fd56f04aee091eb46bc653e4023ca067c` |
+
+全新安装、非空普通升级、V58 备份恢复、主动回滚和失败更新自动恢复均通过。升级使用正式 v1.0.6 ZIP，PostgreSQL 镜像及配置摘要保持一致，58 条 Flyway 历史逐条保持。134 张表对账中，业务事实一致，差异限于调度与工作扫描游标。故障测试在 `DB_MAY_CHANGE` 阶段触发真实前端端口冲突，原更新退出码为 1，自动恢复回执为 `ROLLED_BACK / SUCCESS`，恢复到 v1.0.6/V58。
+
+正式包的只读研究预览覆盖未配置及缺一项时的 HTTP 409、正确配置复算、协议或绑定错配时的 HTTP 400、Owner 或 Tenant 错配时的 HTTP 404。浏览器与服务器分别实测 1 MiB 和 128 KiB 限制。原隔离研究库以只读方式导出并正常关停，实测在任务副本完成。独立 Companion 通过锁哈希离线安装、双 CLI、Artifact 逐字节复现及拒绝错误哈希和缺失依赖验证。原网络及副本导入失败与复验保留于维护者报告 `NQ_V107_RELEASE_READINESS.md`。
+
+当前正式发行仍为 v1.0.6/V58。v1.0.7 未创建正式 Tag、Snapshot 或 GitHub Release，生产部署未执行。研究结论及原功能接受身份保留。合格 SIM 候选为 `NONE`，策略盈利能力为 `NOT_ESTABLISHED`，`LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。唯一下一项为 `NQ-V107-RELEASE-PUBLICATION / NOT_STARTED`。 [路线](ROADMAP.md)
+
 ## NexusQuant v1.0.7 功能收口
 
-**`V107_FUNCTIONAL_SCOPE = COMPLETE`**。开发 Schema 为 Flyway V58，当前正式发行仍为 v1.0.6/V58。唯一下一项为 `NQ-V107-RELEASE-READINESS / NOT_STARTED`，v1.0.7 Release Publication 为 `NOT_STARTED`。`LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`、`AI=NOT_STARTED`、`DH_RUNTIME=NOT_INTEGRATED`、`STRATEGY_PROFITABILITY=NOT_ESTABLISHED`。 [路线](ROADMAP.md)
+**`V107_FUNCTIONAL_SCOPE = COMPLETE`**。开发 Schema 为 Flyway V58。功能收口时登记的下一项为 `NQ-V107-RELEASE-READINESS`，当前发行阶段见上方。`LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`、`AI=NOT_STARTED`、`DH_RUNTIME=NOT_INTEGRATED`、`STRATEGY_PROFITABILITY=NOT_ESTABLISHED`。 [路线](ROADMAP.md)
 
 ### V107-01 真实历史研究基线
 

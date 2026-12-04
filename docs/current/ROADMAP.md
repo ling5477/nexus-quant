@@ -6,8 +6,8 @@
 | V107-02 策略研究决策 | `ACCEPTED / CLOSED` | 98 个逻辑 Run 全部成功，SMA 与 Channel Breakout 均为 `REJECTED`，只读决策预览已交付。 |
 | V107-03 研究至 SIM | `CLOSED / NO_QUALIFIED_CANDIDATE` | 合格候选 0，Owner 确认不适用，未捕获种子、激活、发布或启动前向 SIM。 |
 | V107 Functional Scope | `COMPLETE` | 已接受技术身份、原研究结果及无候选处置见 [STATUS](STATUS.md#nexusquant-v107-功能收口)。 |
-| V107 Release Readiness | `NEXT / NOT_STARTED` | 唯一下一项为 `NQ-V107-RELEASE-READINESS`。 |
-| V107 Release Publication | `NOT_STARTED` | 当前正式发行仍为 v1.0.6/V58，开发 Schema 为 V58。 |
+| V107 Release Readiness | `QUALIFIED_FOR_VERIFIED_SCOPE` | Windows 11 amd64 / Docker Desktop Linux Containers / PostgreSQL 16.15 / Flyway V58 五项资格通过。独立 Python Companion 通过 Windows amd64 / CPython 3.11.9 / NumPy 2.3.5 离线资格。固定身份见 [STATUS](STATUS.md#nexusquant-v107-发行资格)。 |
+| V107 Release Publication | `NEXT / NOT_STARTED` | 唯一下一项为 `NQ-V107-RELEASE-PUBLICATION`。当前正式发行仍为 v1.0.6/V58，开发 Schema 为 V58。 |
 
 ## v1.0.6 正式发行与收口
 
