@@ -100,6 +100,7 @@ compose_with_env() (
     selected_env=$1; selected_project=$2; selected_compose=$3; shift 3
     # Compose 优先使用父进程环境；必须隔离这些键才能使已验证配置成为唯一挂载及镜像身份。
     unset NQ_HOME NQ_VERSION DB_PASSWORD RUNTIME_DB_PASSWORD DB_ROLE_FORMAT JWT_SECRET CREDENTIALS_KEY FRONTEND_PORT BACKEND_PORT PROJECT_NAME AUTO_UPDATE RUNTIME_PROFILE BACKEND_MEMORY BACKEND_CPUS POSTGRES_MEMORY POSTGRES_CPUS FRONTEND_MEMORY FRONTEND_CPUS SCHEMA_VERSION SOURCE_SHA RELEASE_SOURCE_HASH BACKEND_IMAGE FRONTEND_IMAGE POSTGRES_IMAGE PACKAGE_MANIFEST_SHA256
+    unset NQ_RESEARCH_DECISION_PROTOCOL_SHA256 NQ_RESEARCH_DECISION_DATA_BINDING_SHA256
     unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES COMPOSE_PROFILES COMPOSE_DISABLE_ENV_FILE COMPOSE_PATH_SEPARATOR DOCKER_DEFAULT_PLATFORM
     docker_cmd compose --env-file "$selected_env" -p "$selected_project" -f "$selected_compose" "$@"
 )
@@ -323,7 +324,11 @@ port_check() {
     printf 'PORTS=AVAILABLE FRONTEND=%s BACKEND=%s\n' "$frontend_port" "$backend_port"
 }
 set_env() {
-    awk -v key="$1" -v replacement="$2" 'BEGIN{done=0}index($0,key"=")==1{print key"="replacement;done=1;next}{print}END{if(!done)print key"="replacement}' "$install_root/config/runtime.env" > "$install_root/config/runtime.env.tmp"
+    awk -v key="$1" -v replacement="$2" -v remove="${3:-false}" '
+        index($0,key"=")==1 {if(remove!="true") print key"="replacement; done=1; next}
+        {print}
+        END {if(!done && remove!="true") print key"="replacement}
+    ' "$install_root/config/runtime.env" > "$install_root/config/runtime.env.tmp"
     chmod 600 "$install_root/config/runtime.env.tmp"; mv -f "$install_root/config/runtime.env.tmp" "$install_root/config/runtime.env"
 }
 verify_installed() {
@@ -375,7 +380,21 @@ verify_runtime_env() {
     [ -f "$1" ] && [ ! -L "$1" ] || fail 'Runtime configuration missing or unsafe'
     [ "$(wc -c < "$1" | tr -d ' ')" -le 16384 ] || fail 'Runtime configuration is too large'
     strict_lf "$1"
-    awk -F= 'BEGIN{n=split("NQ_HOME NQ_VERSION DB_PASSWORD JWT_SECRET CREDENTIALS_KEY FRONTEND_PORT BACKEND_PORT PROJECT_NAME AUTO_UPDATE RUNTIME_PROFILE BACKEND_MEMORY BACKEND_CPUS POSTGRES_MEMORY POSTGRES_CPUS FRONTEND_MEMORY FRONTEND_CPUS SCHEMA_VERSION SOURCE_SHA RELEASE_SOURCE_HASH BACKEND_IMAGE FRONTEND_IMAGE POSTGRES_IMAGE PACKAGE_MANIFEST_SHA256",k," ");for(i=1;i<=n;i++)a[k[i]]=1;a["DB_ROLE_FORMAT"]=1;a["RUNTIME_DB_PASSWORD"]=1}NF!=2||!a[$1]||seen[$1]++||$2==""||$0~/\r/{exit 1}END{for(i=1;i<=n;i++)if(!seen[k[i]])exit 1}' "$1" || fail 'Runtime configuration requires exact known fields and unique LF keys'
+    awk -F= '
+        BEGIN {
+            n=split("NQ_HOME NQ_VERSION DB_PASSWORD JWT_SECRET CREDENTIALS_KEY FRONTEND_PORT BACKEND_PORT PROJECT_NAME AUTO_UPDATE RUNTIME_PROFILE BACKEND_MEMORY BACKEND_CPUS POSTGRES_MEMORY POSTGRES_CPUS FRONTEND_MEMORY FRONTEND_CPUS SCHEMA_VERSION SOURCE_SHA RELEASE_SOURCE_HASH BACKEND_IMAGE FRONTEND_IMAGE POSTGRES_IMAGE PACKAGE_MANIFEST_SHA256",key," ")
+            for(i=1;i<=n;i++) known[key[i]]=1
+            known["DB_ROLE_FORMAT"]=1; known["RUNTIME_DB_PASSWORD"]=1
+            optional["NQ_RESEARCH_DECISION_PROTOCOL_SHA256"]=1
+            optional["NQ_RESEARCH_DECISION_DATA_BINDING_SHA256"]=1
+        }
+        NF!=2 || !($1 in known || $1 in optional) || seen[$1]++ || ($2=="" && !($1 in optional)) || $0~/\r/ {exit 1}
+        END {for(i=1;i<=n;i++) if(!seen[key[i]]) exit 1}
+    ' "$1" || fail 'Runtime configuration requires exact known fields and unique LF keys'
+    for field in NQ_RESEARCH_DECISION_PROTOCOL_SHA256 NQ_RESEARCH_DECISION_DATA_BINDING_SHA256; do
+        digest=$(meta "$1" "$field")
+        [ -z "$digest" ] || hex_hash "$digest" || fail "Invalid research decision SHA-256 field: $field"
+    done
     verify_database_role_config "$1"
     for field in BACKEND_MEMORY POSTGRES_MEMORY FRONTEND_MEMORY; do printf '%s' "$(meta "$1" "$field")" | grep -Eq '^[1-9][0-9]{1,5}m$' || fail 'Invalid runtime memory allocation'; done
     for field in BACKEND_CPUS POSTGRES_CPUS FRONTEND_CPUS; do printf '%s' "$(meta "$1" "$field")" | grep -Eq '^[0-9]{1,2}(\.[0-9]{1,2})?$' || fail 'Invalid runtime CPU allocation'; done
@@ -961,6 +980,14 @@ EOF
         restore_database "$backup_path" true
         # 普通恢复保留当前目录、数据库密码、端口及资源配置，只恢复认证加密代际。
         for key in JWT_SECRET CREDENTIALS_KEY; do set_env "$key" "$(meta "$backup_path/runtime.env" "$key")"; done
+        for key in NQ_RESEARCH_DECISION_PROTOCOL_SHA256 NQ_RESEARCH_DECISION_DATA_BINDING_SHA256; do
+            # 旧备份省略该键时恢复省略状态，避免沿用本次安装的另一个研究合同。
+            if grep -q "^$key=" "$backup_path/runtime.env"; then
+                set_env "$key" "$(meta "$backup_path/runtime.env" "$key")"
+            else
+                set_env "$key" '' true
+            fi
+        done
         if [ "$(value SCHEMA_VERSION)" -ge 35 ]; then
             for key in DB_ROLE_FORMAT RUNTIME_DB_PASSWORD; do set_env "$key" "$(meta "$backup_path/runtime.env" "$key")"; done
         fi

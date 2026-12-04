@@ -105,7 +105,7 @@ rm -f "$NQ_FIX_STATE/daemon-stopped"
 ''')
         self.script('id', 'case "$1" in -u) echo 1000;; -un) echo fixture;; *) echo fixture;; esac\n')
         self.script('docker', '''printf '%s\\n' "$*" >> "$NQ_FIX_STATE/calls"
-if [ "$1" = compose ] && [ "$2" != version ] && [ -n "${NQ_HOME:-}${BACKEND_IMAGE:-}${FRONTEND_IMAGE:-}${POSTGRES_IMAGE:-}" ]; then
+if [ "$1" = compose ] && [ "$2" != version ] && [ -n "${NQ_HOME:-}${BACKEND_IMAGE:-}${FRONTEND_IMAGE:-}${POSTGRES_IMAGE:-}${NQ_RESEARCH_DECISION_PROTOCOL_SHA256:-}${NQ_RESEARCH_DECISION_DATA_BINDING_SHA256:-}" ]; then
     echo AMBIENT_COMPOSE_OVERRIDE >> "$NQ_FIX_STATE/calls"; exit 1
 fi
 case "$1" in
@@ -484,6 +484,37 @@ rm -f "$NQ_FIX_STATE/daemon-stopped"
         self.assertEqual(shell_path(f.home), config['NQ_HOME'])
         self.assertEqual('sha256:' + 'a' * 64, config['BACKEND_IMAGE'])
         f.run('status', **ambient)
+        self.assertNotIn('AMBIENT_COMPOSE_OVERRIDE', f.calls())
+
+    def test_optional_research_digests_are_exact_and_preserved(self):
+        f = self.fixture
+        protocol = 'NQ_RESEARCH_DECISION_PROTOCOL_SHA256'
+        binding = 'NQ_RESEARCH_DECISION_DATA_BINDING_SHA256'
+        ambient = {protocol: 'f' * 64, binding: 'e' * 64}
+        f.run('install', **ambient)
+        path = f.home / 'config/runtime.env'
+        original = path.read_bytes()
+        self.assertNotIn(protocol, metadata(path))
+        self.assertNotIn(binding, metadata(path))
+
+        for field in (protocol, binding):
+            for invalid in ('A' * 64, 'a' * 63):
+                path.write_bytes(original + f'{field}={invalid}\n'.encode())
+                self.assertIn('Invalid research decision SHA-256 field', f.run('status', success=False).stderr)
+        path.write_bytes(original + f'{protocol}=\n'.encode())
+        f.run('status', **ambient)
+
+        trusted = {protocol: 'a' * 64, binding: 'b' * 64}
+        path.write_bytes(original + ''.join(f'{key}={value}\n' for key, value in trusted.items()).encode())
+        f.run('update', *f.target_args(), '--yes', **ambient)
+        self.assertEqual(trusted, {key: metadata(path)[key] for key in trusted})
+        f.run('backup')
+        backup = next(p for p in (f.home / 'backups').iterdir()
+                      if metadata(p / 'manifest.env')['APP_VERSION'] == '1.0.1')
+        path.write_bytes(b''.join(line for line in path.read_bytes().splitlines(keepends=True)
+                                  if not line.startswith((protocol.encode(), binding.encode()))))
+        f.run('restore', shell_path(backup), **ambient)
+        self.assertEqual(trusted, {key: metadata(path)[key] for key in trusted})
         self.assertNotIn('AMBIENT_COMPOSE_OVERRIDE', f.calls())
 
     def test_missing_docker_official_download_failure_is_bounded(self):
@@ -896,6 +927,43 @@ foreach ($ram in @($null,0,-1,[double]::NaN,[double]::PositiveInfinity)) {
 Expect-Refusal { Select-Profile 1 8 10 }
 Expect-Refusal { Select-Profile 8 8 9.99 }
 Expect-Refusal { Select-Profile ([double]::NaN) 8 10 }
+''')
+
+    def test_optional_research_digests_match_posix_validation_and_ambient_isolation(self):
+        make_package(self.root / 'package', '1.0.7', '58')
+        self.run_functions(r'''
+$package=Read-Package (Join-Path $InstallRoot 'package') '' 'amd64'
+$package.ResolvedImages=@{}
+foreach ($key in @('BACKEND_IMAGE','FRONTEND_IMAGE','POSTGRES_IMAGE')) { $package.ResolvedImages[$key]=$package.Manifest[$key] }
+$config=Select-Profile 4 8 10
+foreach ($key in @('NQ_HOME','FRONTEND_PORT','BACKEND_PORT','PROJECT_NAME')) { $config[$key]='fixture' }
+foreach ($key in @('DB_PASSWORD','JWT_SECRET','CREDENTIALS_KEY')) { $config[$key]=New-Secret }
+Set-PackageConfig $config $package
+$path=Join-Path $InstallRoot 'runtime.env'
+Write-Metadata $path $config
+$keys=Get-ResearchDecisionDigestKeys
+$legacy=Read-RuntimeConfig $path
+foreach ($key in $keys) { Assert-Test (-not $legacy.ContainsKey($key)) 'Legacy configuration must keep missing keys' }
+$config[$keys[0]]=''
+$config[$keys[1]]='b'*64
+Write-Metadata $path $config
+Assert-Test ((Read-RuntimeConfig $path)[$keys[0]] -ceq '') 'Empty digest must be accepted'
+$config[$keys[0]]='A'*64
+Write-Metadata $path $config
+Expect-Refusal { Read-RuntimeConfig $path }
+$config[$keys[0]]='a'*64
+$config['NQ_UNREGISTERED']='fixture'
+Write-Metadata $path $config
+Expect-Refusal { Read-RuntimeConfig $path }
+$config.Remove('NQ_UNREGISTERED')
+Set-PackageConfig $config $package
+Write-Metadata $path $config
+$saved=Read-RuntimeConfig $path
+Assert-Test ($saved[$keys[0]] -ceq ('a'*64) -and $saved[$keys[1]] -ceq ('b'*64)) 'Package switch changed research digests'
+$info=New-Object Diagnostics.ProcessStartInfo
+foreach ($key in $keys) { $info.EnvironmentVariables[$key]='ambient' }
+Remove-RuntimeEnvironment $info
+foreach ($key in $keys) { Assert-Test (-not $info.EnvironmentVariables.ContainsKey($key)) 'Compose inherited a research digest' }
 ''')
 
     def test_preflight_host_docker_measurements_and_bootstrap(self):

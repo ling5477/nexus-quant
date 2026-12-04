@@ -1,6 +1,6 @@
 # NexusQuant Research Python
 
-本目录是 NexusQuant 的离线研究工具链子工程。Python组件版本为1.0.6，对应产品v1.0.6；正式用户使用独立Python Research Companion，安装见 [INSTALL.md](INSTALL.md)。其中Windows amd64 / CPython3.11离线Wheel与依赖资格由准确候选报告绑定，源码requires-python>=3.11不表示全部版本已取得发行资格。
+本目录是 NexusQuant 的离线研究工具链子工程。Python 组件版本为 1.0.7，对应产品 v1.0.7。Windows amd64 / CPython 3.11 离线 Wheel 与依赖资格由准确候选报告绑定，其他 Python 版本的资格需另行验证。 [独立 Companion 安装](INSTALL.md)
 
 当前定位：
 

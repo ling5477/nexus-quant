@@ -1,6 +1,6 @@
 # V1 发布源码边界
 
-`source-manifest.json` 使用逐文件精确列表，当前候选目标版本为 `1.0.6`，必须与同一提交内的 `VERSION` 一致。清单与源码必须来自同一个完整 40 位 Git commit；没有工作区复制、通配符发现或导出时重写文件。新增文件默认 `REVIEW_REQUIRED`，后续安装器与文档必须经过审查后显式加入清单。Java 主源码/正式资源与 frontend/src 的新增文件若未纳入，覆盖门禁拒绝导出；已审查的开发配置、开发页和未使用素材继续排除。发现范围不会自动将文件加入发行包，也不能通过改标 EXCLUDE_TEST 隐藏正式源码。
+`source-manifest.json` 使用逐文件精确列表，当前候选目标版本为 `1.0.7`，必须与同一提交内的 `VERSION` 一致。清单与源码必须来自同一个完整 40 位 Git commit；没有工作区复制、通配符发现或导出时重写文件。新增文件默认 `REVIEW_REQUIRED`，后续安装器与文档必须经过审查后显式加入清单。Java 主源码/正式资源与 frontend/src 的新增文件若未纳入，覆盖门禁拒绝导出；已审查的开发配置、开发页和未使用素材继续排除。发现范围不会自动将文件加入发行包，也不能通过改标 EXCLUDE_TEST 隐藏正式源码。
 
 ```powershell
 python scripts/release/release_source.py export --repo E:/Project/nexus-quant --commit <40-hex> --output E:/release-export --audit E:/release-audit.json
@@ -98,3 +98,7 @@ Python使用release/python-companion-source-manifest.json精确列表，通过sc
 ## v1.0.6 候选来源
 
 Self-Hosted 清单逐文件新增 14 份 Java 源码、6 份前端源码和 V53～V58 六份迁移，移除已删除的 PublicCaptureResponseReader.java。普通更新的来源是已发行的 v1.0.5/V52，目标为 V58。Windows 安装、非空升级、备份恢复和回滚资格须绑定同一个固定源码及安装包摘要。独立 Python Research Companion 使用同一提交的 Companion 清单和既有离线依赖锁。
+
+## v1.0.7 候选来源
+
+Self-Hosted 清单逐文件纳入研究决策的 3 份 Java 源码和 2 份前端源码。安装器与 Compose 绑定可选的研究合同摘要。V1～V58 迁移保持原字节，目标仍为 V58。候选普通升级从正式 v1.0.6/V58 出发，Windows 和独立 Companion 资格以固定源码、包摘要及实测范围为准。

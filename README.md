@@ -1,8 +1,8 @@
-## v1.0.6 发行候选
+## v1.0.7 发行候选
 
-NexusQuant Self-Hosted 1.0.6 的目标数据库为 PostgreSQL 16.15 / Flyway V58。这个版本加入有界 Continuous SIM、公开行情快照及所有者手动读取 OKX Demo 余额。余额只供查看，Canonical SIM 继续使用独立预算。Windows 安装包与独立的 Python Research Companion 1.0.6 正在准备发行资格。[变更记录](CHANGELOG.md)
+NexusQuant Self-Hosted 1.0.7 的目标数据库为 PostgreSQL 16.15 / Flyway V58。这个版本交付跨实验研究决策和按冻结证据复算的只读预览。原研究没有合格 SIM 候选。Windows 安装包与独立的 Python Research Companion 1.0.7 进入发行资格验证。 [变更记录](CHANGELOG.md)
 
-当前正式版为 v1.0.5 / V52。已发布的 Windows 安装包、Companion 和校验摘要见[正式发行记录](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.5)。
+当前正式版为 v1.0.6 / V58。已发布的 Windows 安装包、Companion 和校验摘要见正式发行记录。 [v1.0.6](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
 
 # NexusQuant
 
