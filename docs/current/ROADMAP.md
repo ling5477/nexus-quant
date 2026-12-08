@@ -1,4 +1,6 @@
-## v1.0.7 历史研究与功能收口
+## v1.0.7 正式发行与收口
+
+**NexusQuant v1.0.7 / RELEASED** 于 2026-12-07 12:33:42（北京时间）公开，Release ID `471807652`，Flyway V58。 [正式发行身份](STATUS.md#nexusquant-v107-正式发行2026-12-07) · [GitHub Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
 
 | 阶段 | 状态 | 范围 |
 | --- | --- | --- |
@@ -6,8 +8,11 @@
 | V107-02 策略研究决策 | `ACCEPTED / CLOSED` | 98 个逻辑 Run 全部成功，SMA 与 Channel Breakout 均为 `REJECTED`，只读决策预览已交付。 |
 | V107-03 研究至 SIM | `CLOSED / NO_QUALIFIED_CANDIDATE` | 合格候选 0，Owner 确认不适用，未捕获种子、激活、发布或启动前向 SIM。 |
 | V107 Functional Scope | `COMPLETE` | 已接受技术身份、原研究结果及无候选处置见 [STATUS](STATUS.md#nexusquant-v107-功能收口)。 |
-| V107 Release Readiness | `QUALIFIED_FOR_VERIFIED_SCOPE` | Windows 11 amd64 / Docker Desktop Linux Containers / PostgreSQL 16.15 / Flyway V58 五项资格通过。独立 Python Companion 通过 Windows amd64 / CPython 3.11.9 / NumPy 2.3.5 离线资格。固定身份见 [STATUS](STATUS.md#nexusquant-v107-发行资格)。 |
-| V107 Release Publication | `NEXT / NOT_STARTED` | 唯一下一项为 `NQ-V107-RELEASE-PUBLICATION`。当前正式发行仍为 v1.0.6/V58，开发 Schema 为 V58。 |
+| V107 Release Readiness | `COMPLETE` | Windows 11 amd64 / Docker Desktop Linux Containers / PostgreSQL 16.15 / Flyway V58 五项资格通过。独立 Python Companion 通过 Windows amd64 / CPython 3.11.9 / NumPy 2.3.5 离线资格。固定身份见 [STATUS](STATUS.md#nexusquant-v107-发行资格)。 |
+| V107 Release Publication | `COMPLETE` | v1.0.7/V58 已公开，发布前认证和发布后匿名完整下载均为 6/6 PASS。 |
+| V107 Post-release Closeout | `COMPLETE` | 发行事实文档已通过 CI 并绑定至 Authority。 |
+
+v1.0.7 状态为 **`RELEASED / CLOSED`**。下一项为 **`NQ-V108-PLAN / NOT_STARTED`**。
 
 ## v1.0.6 正式发行与收口
 
