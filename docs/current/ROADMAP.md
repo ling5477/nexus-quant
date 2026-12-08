@@ -1,3 +1,13 @@
+## V108 放量反转研究计划已关闭
+
+| 批次 | 处置 | 依据 |
+| --- | --- | --- |
+| V108-01 机制检验 | COMPLETE / INSUFFICIENT_EVIDENCE | BTC、ETH 分别匹配 2 对、1 对，均低于每标的 5 对的门槛。两标的全部完整放量事件平均净收益均为负。 |
+| V108-02 策略实现与历史验证 | NOT_STARTED / NOT_REQUIRED | 无合格研究候选，正式回测 0 次。 |
+| V108-03 无候选收口 | CLOSED / NO_QUALIFIED_CANDIDATE | 独立确认窗口 0 个，90 日前向确认及 SIM 均未启动。 |
+
+本轮完成原研究计划的无候选分支，产品版本仍为 v1.0.7 / V58。v1.0.8 保留给后续实际产品迭代。新研究方向须单独规划。[研究结果与封存摘要](STATUS.md#v108-放量急跌反转研究收口)
+
 ## v1.0.7 正式发行与收口
 
 **NexusQuant v1.0.7 / RELEASED** 于 2026-12-07 12:33:42（北京时间）公开，Release ID `471807652`，Flyway V58。 [正式发行身份](STATUS.md#nexusquant-v107-正式发行2026-12-07) · [GitHub Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
