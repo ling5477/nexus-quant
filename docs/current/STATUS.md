@@ -31,6 +31,60 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## NexusQuant v1.0.7 正式发行（2026-12-07）
+
+**RELEASED / PUBLICATION COMPLETE**。当前正式发行 Schema 为 Flyway V58，资格为 `QUALIFIED_FOR_VERIFIED_SCOPE`。GitHub Release ID `471807652`，2026-12-07 12:33:42（北京时间）公开，UTC 为 `2026-12-07T04:33:42Z`。发行状态为 `PUBLIC / LATEST`，`draft=false`，`prerelease=false`。 [正式发行](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
+
+| 引用 | 固定身份 |
+| --- | --- |
+| Qualified Source / Tree | `74b005a13f9572785bd3c5b6da37a23c37f607cf` / `8fe02cec1f9612069b90e1662e210e66b7814f39` |
+| Source Merge | `8351c4a8e48b4dd60edc794a5f6ca3279002cb6b`，与 Qualified Source 同树 |
+| Readiness Authority PR #123 HEAD / Merge | `6cc054c47ccafe4f3e7d53683a88b159b6349196` / `e33c66d73503163a9b07588e481c2dfa4ca4dfd8` |
+| 正式发行分支 | `release/1.0.7` |
+| 无父 Snapshot / Tree | `47b036a61accc42668e002adc9d205f34c04bba5` / `faf1a2fa7b86c8d57f3f9f4aec94de6d60dec9b6` |
+| Annotated Tag `v1.0.7` 对象 / Peeled Target | `2804881140b114162e01eaaa668614087c867b34` / `47b036a61accc42668e002adc9d205f34c04bba5` |
+
+| 检查对象 | NQ CI Baseline | 结果 |
+| --- | --- | --- |
+| Source PR #122 | [47274833037 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47274833037/attempts/1) | 9/9 SUCCESS |
+| Source Merge | [47278163627 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47278163627/attempts/1) | 9/9 SUCCESS |
+| Readiness Authority PR #123 | [47300969231 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47300969231/attempts/1) | 9/9 SUCCESS |
+| Readiness Authority Merge | [47304262614 attempt 1](https://github.com/ling5477/nexus-quant/actions/runs/47304262614/attempts/1) | 9/9 SUCCESS |
+
+源码快照由 2,267 个 INCLUDE 文件和原始 `.release-source.json` 组成，共 2,268 项，父提交数为 0。本次以 GitHub Git Database API 核对每个路径、Blob ID 和模式，缺失、额外、Blob 错配和模式错配均为 0。
+
+| 来源 | SHA-256 |
+| --- | --- |
+| Source Manifest | `951c433f8f08c6744c9581c393ceeac072000ef2ff99a03fc32779ca17ecf489` |
+| Release Source Hash | `8ec004c9b5af6c8755c240fe811f1abae1188727a45ef5e56e56e6771a828556` |
+| Snapshot Inventory | `7f02bdecae1229fe5c1b09963ad0eec81fa8e46e51716766a119f44bfbeda81b` |
+| .release-source.json | `16b942955cabdfcffb286b0a2d1d4b9804b62ea123c880c6c7ddfb23cd5b155f` |
+| Self-Hosted Package Manifest | `aba96c06ce91c1e3bccf38825379fc91cb7e7f9b11e70a7ac701696227282a20` |
+| Companion Source Hash | `76c584359a67cc18e2770bb4d1f5bfcaad846a463723ec55ede0d3723086b170` |
+| Companion Source Manifest | `0f6fc74ba87bbbe3051e8fb3db85bce4ca4c3a5cd6b2a99363adfb1af27c08e2` |
+| Companion Manifest | `10fd351856d1dcab05f0430241cb67181f63dd3ba9d43eb71d6137e2fcfb2c29` |
+| Companion Wheel | `bab426c4567d26225caa111f41edfb5fd56f04aee091eb46bc653e4023ca067c` |
+| Release Notes | `542d0d49f97a261c5da07e412014d6b70e5673b8492516ecbe3b9dcd03bfa116` |
+
+| 正式发行资产 | GitHub Asset ID | Bytes | SHA-256，与 GitHub Digest 一致 |
+| --- | ---: | ---: | --- |
+| `NexusQuant-1.0.7-windows-amd64.zip` | 843844639 | 321202017 | `700f10d63fedae26a87d6521b078669e5e8e29c7d0b349e92a1a3d0a33d11c98` |
+| `NexusQuant-1.0.7-windows-amd64.zip.sha256` | 843847748 | 101 | `d06fd7a11a73a79b8fc01bfd22c994da0dcebbbea30f02c35580bad2bffed4b3` |
+| `NexusQuant-Python-Research-Companion-1.0.7-windows-amd64-py311.zip` | 843847986 | 13108061 | `4f42e2a0282283c6047ffdf1dcf017ceb3c5f9f6b168e6e3a9d1fc35f95cc91e` |
+| `NexusQuant-Python-Research-Companion-1.0.7-windows-amd64-py311.zip.sha256` | 843848279 | 133 | `039a4dd7dec0cfbca4d6f46e53b5fc541166d1b34df68a9a5125d3e5da480012` |
+| `NexusQuant-1.0.7-provenance.json` | 843848503 | 6902 | `62e976e95b1f2ed0126bd73dabf226e93818d81f23ba345a1bb5fb8f9e1aab03` |
+| `NexusQuant-1.0.7-provenance.json.sha256` | 843848745 | 99 | `989d70ebdce14abaaa7d2e5bcd9493b5162ad5065b9eb2b5ec150f2d5a090a19` |
+
+Provenance 为 `UNSIGNED_RELEASE_SOURCE_MAPPING`。正式标签绑定六项资产和 Release Notes 摘要。发行前认证完整下载 6/6，发行后匿名完整下载 6/6。本次收口复用两轮完整下载回执，并复核远端资产 ID、大小和 Digest。
+
+发布时两个 ZIP 的首次认证整文件传输超时。Companion 第二次整文件通过，Windows ZIP 以 307 个连续字节区间重组。匿名 REST 首次因原代理出口配额耗尽返回 403，随后直连读回公开元数据。匿名资产下载经既有代理完成，Windows ZIP 与 Companion ZIP 分别由 307 和 13 个连续区间重组，均匹配整包 SHA-256。原超时、部分下载与重试记录见维护者报告 `NQ_V107_RELEASE_PUBLICATION.md`。
+
+正式 Self-Hosted 支持范围为 Windows 11 amd64、Docker Desktop Linux Containers、PostgreSQL 16.15、Flyway V58，覆盖 v1.0.6/V58 → v1.0.7/V58 的非空普通升级。独立 Python Companion 的资格为 Windows amd64、CPython 3.11.9、NumPy 2.3.5。Linux、macOS、ARM64 尚未取得本版正式发行资格，真实 OKX Demo 私有验证和生产部署未执行。
+
+研究协议保持冻结，两份 Dataset V2 均已验证，98 次研究 Attempt 全部成功。SMA 与 Channel Breakout 均为 `REJECTED`，合格 SIM 候选为 0，前向 SIM 未启动，策略盈利能力为 `NOT_ESTABLISHED`。当前安全状态为 `LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。 [路线](ROADMAP.md)
+
+发行事实已登记，文档 CI 与最终 Authority 绑定待完成。
+
 ## NexusQuant v1.0.7 发行资格
 
 **`NQ_V107_RELEASE_READINESS_QUALIFIED / QUALIFIED_FOR_VERIFIED_SCOPE`**。Self-Hosted 的资格范围为 Windows 11 amd64、Docker Desktop Linux Containers、PostgreSQL 16.15 和 Flyway V58。已验证正式 v1.0.6/V58 到 v1.0.7/V58 的非空普通升级。独立 Python Research Companion 的资格范围为 Windows amd64、CPython 3.11.9 和 NumPy 2.3.5。Linux、macOS、ARM64 平台尚未取得本版正式发行资格。
@@ -48,9 +102,9 @@ nq-current-authority:end -->
 
 全新安装、非空普通升级、V58 备份恢复、主动回滚和失败更新自动恢复均通过。升级使用正式 v1.0.6 ZIP，PostgreSQL 镜像及配置摘要保持一致，58 条 Flyway 历史逐条保持。134 张表对账中，业务事实一致，差异限于调度与工作扫描游标。故障测试在 `DB_MAY_CHANGE` 阶段触发真实前端端口冲突，原更新退出码为 1，自动恢复回执为 `ROLLED_BACK / SUCCESS`，恢复到 v1.0.6/V58。
 
-正式包的只读研究预览覆盖未配置及缺一项时的 HTTP 409、正确配置复算、协议或绑定错配时的 HTTP 400、Owner 或 Tenant 错配时的 HTTP 404。浏览器与服务器分别实测 1 MiB 和 128 KiB 限制。原隔离研究库以只读方式导出并正常关停，实测在任务副本完成。独立 Companion 通过锁哈希离线安装、双 CLI、Artifact 逐字节复现及拒绝错误哈希和缺失依赖验证。原网络及副本导入失败与复验保留于维护者报告 `NQ_V107_RELEASE_READINESS.md`。
+Research Decision 使用可选的 `NQ_RESEARCH_DECISION_PROTOCOL_SHA256` 和 `NQ_RESEARCH_DECISION_DATA_BINDING_SHA256`。默认未配置返回 HTTP 409 `RESEARCH_CONTRACT_NOT_CONFIGURED`。正式包的只读研究预览覆盖未配置及缺一项时的 HTTP 409、正确配置复算、协议或绑定错配时的 HTTP 400、Owner 或 Tenant 错配时的 HTTP 404。浏览器与服务器分别实测 1 MiB 和 128 KiB 限制。原隔离研究库以只读方式导出并正常关停，实测在任务副本完成。独立 Companion 通过锁哈希离线安装、双 CLI、Artifact 逐字节复现及拒绝错误哈希和缺失依赖验证。原网络及副本导入失败与复验保留于维护者报告 `NQ_V107_RELEASE_READINESS.md`。
 
-当前正式发行仍为 v1.0.6/V58。v1.0.7 未创建正式 Tag、Snapshot 或 GitHub Release，生产部署未执行。研究结论及原功能接受身份保留。合格 SIM 候选为 `NONE`，策略盈利能力为 `NOT_ESTABLISHED`，`LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。唯一下一项为 `NQ-V107-RELEASE-PUBLICATION / NOT_STARTED`。 [路线](ROADMAP.md)
+本节记录 2026-12-04 的发行准备时点。当时正式发行仍为 v1.0.6/V58，v1.0.7 的正式 Tag、Snapshot 和 GitHub Release 尚未创建。生产部署未执行。研究结论及原功能接受身份保留。合格 SIM 候选为 `NONE`，策略盈利能力为 `NOT_ESTABLISHED`，`LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。当时下一项为 `NQ-V107-RELEASE-PUBLICATION / NOT_STARTED`。原 Readiness work pair 为 `NQ-V107-RELEASE-READINESS`，绑定 Qualified Source `74b005a13f9572785bd3c5b6da37a23c37f607cf` 与 CI `47274833037`。 [路线](ROADMAP.md)
 
 ## NexusQuant v1.0.7 功能收口
 
@@ -110,7 +164,7 @@ OKX 公开响应的页级实际观察时点、正式接入的回环消费时点�
 
 ## NexusQuant v1.0.6 正式发行（2026-12-02）
 
-**RELEASED / PUBLICATION COMPLETE**。NexusQuant v1.0.6 是当前正式发行，Schema 为 Flyway V58，资格为 `QUALIFIED_FOR_VERIFIED_SCOPE`。GitHub Release ID `465784571`，发布时间为 2026-12-02 11:53:02（北京时间），UTC 为 `2026-12-02T03:53:02Z`。公开、Latest、`draft=false`、`prerelease=false`。 [正式 Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
+**RELEASED / PUBLICATION COMPLETE**。NexusQuant v1.0.6 当时为最新正式发行，Schema 为 Flyway V58，资格为 `QUALIFIED_FOR_VERIFIED_SCOPE`。GitHub Release ID `465784571`，发布时间为 2026-12-02 11:53:02（北京时间），UTC 为 `2026-12-02T03:53:02Z`。发布时公开并标记为 Latest，`draft=false`、`prerelease=false`。 [正式 Release](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
 
 | 来源或引用 | 固定身份 |
 | --- | --- |
