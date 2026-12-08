@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_ci_run=47091248990
-work_batch=NQ-V107-POST-RELEASE-CLOSEOUT
+work_batch=NQ-V108-03-NO-CANDIDATE-CLOSEOUT
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=a7597b56ff0ec11f4f791f0d03260922fb756b55
-work_batch_ci_run=47961400401
-next_action=NQ-V108-PLAN
+work_batch_commit=6a5b544d960753020f4249db71254cb1245add27
+work_batch_ci_run=48014265867
+next_action=NQ-V108-NEXT-RESEARCH-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -30,6 +30,39 @@ private_trading=NOT_IMPLEMENTED
 nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
+
+## V108 放量急跌反转研究收口
+
+V108-01 完成，机制裁决为 **INSUFFICIENT_EVIDENCE**。研究使用 OKX SPOT 1h 的既有暴露样本，窗口为 2026-06-05 00:00 至 2026-08-04 00:00 UTC（右端排他），每标的 1,440 根。对照为同标的、相近跌幅与波动率的普通成交量急跌。收益以单次实际买入名义金额为分母，已计入双边费用和滑点。
+
+| 指标 | BTC-USDT | ETH-USDT |
+| --- | ---: | ---: |
+| 完整放量事件 | 14 | 14 |
+| 有效匹配对 | 2 | 1 |
+| 全部完整放量事件平均净收益 | −0.007625% | −0.181822% |
+| 匹配放量事件平均净收益 | +0.251855% | −1.177659% |
+| 匹配普通量事件平均净收益 | −0.546819% | +1.695980% |
+| 平均配对净收益差 | +0.798674 个百分点 | −2.873639 个百分点 |
+
+预注册要求每个标的至少 5 对，且全部完整放量事件平均净收益、平均配对净收益差均大于零。两标的均未达到配对数量和绝对收益门槛，ETH 还未达到配对差门槛。BTC 的正配对差仅覆盖两个事件。按缺证优先规则，两标的均为 `INSUFFICIENT_EVIDENCE`。结论限于这一组规则及已暴露窗口，其他反转机制仍待研究。
+
+**冻结证据。** 下列 SHA-256 取自维护者原始文件。逐项核对了脚本清单的 10 项内容、16 项合成测试回执、两标的 8 份明细以及首次研究和复算结果的一致性。未匹配事件、排除原因与完整精度的负收益均保留在原件中。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 批准规划 | `ec706774e0eb71ef7b84bce43dc0f0a391259077e7439962aa72019d7a9f0419` |
+| 预注册协议 | `8a6b24955525105bf208916e438363944e4803f7417e77a4aa2bbed6d036a871` |
+| 分析脚本与依赖清单 | `03185ede4a7098f22209b78251032088516c6c06be67aacb78d3711c3ca8db48` |
+| 研究结果 | `a9577261a87bcbcfa1824178c51a6392a9d8f3c0af7082fe069e95f64825687a` |
+| 数据暴露登记 | `0add067714ebcd6b7439353526a0ddf456bd2f73a2863024abd50284e08a48a5` |
+| 合成边界测试回执 | `42fbc46fc00ad08c9d0979b9c7fd456785da722cd182772110358ef4576b2863` |
+| 逐字节复算回执 | `d8104c5c90900dd6203d2904e0117b976dbffe9450a5e0f5d5992379906806c1` |
+
+原 Dataset V2 版本为 BTC `1d0d9b16-c905-459b-aa0a-5ecf9a3ca8e5`、ETH `d6f646aa-c743-404d-b468-7b0d8d8ea1be`。研究报告 SHA-256 为 `32fb63a2767c99a800af2b2f1dfb60279594dc13b33ee7e7ca12967a5e0ade3a`。
+
+**无候选处置。** 原计划按预定分支关闭。V108-02 为 `NOT_STARTED / NOT_REQUIRED`，V108-03 为 `CLOSED / NO_QUALIFIED_CANDIDATE`。研究实现候选为 NONE，策略实现、前向确认及 SIM 均未启动。正式回测 0 次，独立确认窗口 0 个，未登记 90 日窗口，未激活策略或发布回测。策略盈利能力为 `NOT_ESTABLISHED`。正式发行仍为 v1.0.7（Release ID 471807652），正式与开发 Schema 均为 V58。v1.0.8 保留给后续产品迭代，本次无产品功能、发行准备或发行。[研究路线](ROADMAP.md)
+
+无候选收口的研究事实提交为 `6a5b544d960753020f4249db71254cb1245add27`，CI 9/9 SUCCESS。下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/48014265867)
 
 ## NexusQuant v1.0.7 正式发行（2026-12-07）
 
@@ -83,7 +116,7 @@ Provenance 为 `UNSIGNED_RELEASE_SOURCE_MAPPING`。正式标签绑定六项资�
 
 研究协议保持冻结，两份 Dataset V2 均已验证，98 次研究 Attempt 全部成功。SMA 与 Channel Breakout 均为 `REJECTED`，合格 SIM 候选为 0，前向 SIM 未启动，策略盈利能力为 `NOT_ESTABLISHED`。当前安全状态为 `LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。 [路线](ROADMAP.md)
 
-v1.0.7 已完成收口。Authority work pair 绑定发行事实提交 `a7597b56ff0ec11f4f791f0d03260922fb756b55` 与 PR #124 的 CI `47961400401` attempt 1，9/9 SUCCESS。下一项为 `NQ-V108-PLAN / NOT_STARTED`。最终 PR、合并后 CI 与清理证据见维护者报告 `NQ_V107_POST_RELEASE_CLOSEOUT.md`。 [发行事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/47961400401/attempts/1)
+v1.0.7 已完成收口。发行后收口时的 Authority work pair 绑定发行事实提交 `a7597b56ff0ec11f4f791f0d03260922fb756b55` 与 PR #124 的 CI `47961400401` attempt 1，9/9 SUCCESS。当时登记的下一项为 `NQ-V108-PLAN / NOT_STARTED`。最终 PR、合并后 CI 与清理证据见维护者报告 `NQ_V107_POST_RELEASE_CLOSEOUT.md`。 [发行事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/47961400401/attempts/1)
 
 ## NexusQuant v1.0.7 发行资格
 
