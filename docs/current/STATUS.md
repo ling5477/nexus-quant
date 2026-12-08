@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_ci_run=47091248990
-work_batch=NQ-V107-POST-RELEASE-CLOSEOUT
+work_batch=NQ-V108-03-NO-CANDIDATE-CLOSEOUT
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=a7597b56ff0ec11f4f791f0d03260922fb756b55
-work_batch_ci_run=47961400401
-next_action=NQ-V108-PLAN
+work_batch_commit=6a5b544d960753020f4249db71254cb1245add27
+work_batch_ci_run=48014265867
+next_action=NQ-V108-NEXT-RESEARCH-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -61,6 +61,8 @@ V108-01 完成，机制裁决为 **INSUFFICIENT_EVIDENCE**。研究使用 OKX SP
 原 Dataset V2 版本为 BTC `1d0d9b16-c905-459b-aa0a-5ecf9a3ca8e5`、ETH `d6f646aa-c743-404d-b468-7b0d8d8ea1be`。研究报告 SHA-256 为 `32fb63a2767c99a800af2b2f1dfb60279594dc13b33ee7e7ca12967a5e0ade3a`。
 
 **无候选处置。** 原计划按预定分支关闭。V108-02 为 `NOT_STARTED / NOT_REQUIRED`，V108-03 为 `CLOSED / NO_QUALIFIED_CANDIDATE`。研究实现候选为 NONE，策略实现、前向确认及 SIM 均未启动。正式回测 0 次，独立确认窗口 0 个，未登记 90 日窗口，未激活策略或发布回测。策略盈利能力为 `NOT_ESTABLISHED`。正式发行仍为 v1.0.7（Release ID 471807652），正式与开发 Schema 均为 V58。v1.0.8 保留给后续产品迭代，本次无产品功能、发行准备或发行。[研究路线](ROADMAP.md)
+
+无候选收口的研究事实提交为 `6a5b544d960753020f4249db71254cb1245add27`，CI 9/9 SUCCESS。下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/48014265867)
 
 ## NexusQuant v1.0.7 正式发行（2026-12-07）
 
@@ -114,7 +116,7 @@ Provenance 为 `UNSIGNED_RELEASE_SOURCE_MAPPING`。正式标签绑定六项资�
 
 研究协议保持冻结，两份 Dataset V2 均已验证，98 次研究 Attempt 全部成功。SMA 与 Channel Breakout 均为 `REJECTED`，合格 SIM 候选为 0，前向 SIM 未启动，策略盈利能力为 `NOT_ESTABLISHED`。当前安全状态为 `LIVE=DISABLED`、`KILL_SWITCH=ENGAGED`。 [路线](ROADMAP.md)
 
-v1.0.7 已完成收口。Authority work pair 绑定发行事实提交 `a7597b56ff0ec11f4f791f0d03260922fb756b55` 与 PR #124 的 CI `47961400401` attempt 1，9/9 SUCCESS。下一项为 `NQ-V108-PLAN / NOT_STARTED`。最终 PR、合并后 CI 与清理证据见维护者报告 `NQ_V107_POST_RELEASE_CLOSEOUT.md`。 [发行事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/47961400401/attempts/1)
+v1.0.7 已完成收口。发行后收口时的 Authority work pair 绑定发行事实提交 `a7597b56ff0ec11f4f791f0d03260922fb756b55` 与 PR #124 的 CI `47961400401` attempt 1，9/9 SUCCESS。当时登记的下一项为 `NQ-V108-PLAN / NOT_STARTED`。最终 PR、合并后 CI 与清理证据见维护者报告 `NQ_V107_POST_RELEASE_CLOSEOUT.md`。 [发行事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/47961400401/attempts/1)
 
 ## NexusQuant v1.0.7 发行资格
 

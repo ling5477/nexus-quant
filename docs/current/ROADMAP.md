@@ -6,7 +6,7 @@
 | V108-02 策略实现与历史验证 | NOT_STARTED / NOT_REQUIRED | 无合格研究候选，正式回测 0 次。 |
 | V108-03 无候选收口 | CLOSED / NO_QUALIFIED_CANDIDATE | 独立确认窗口 0 个，90 日前向确认及 SIM 均未启动。 |
 
-本轮完成原研究计划的无候选分支，产品版本仍为 v1.0.7 / V58。v1.0.8 保留给后续实际产品迭代。新研究方向须单独规划。[研究结果与封存摘要](STATUS.md#v108-放量急跌反转研究收口)
+本轮完成原研究计划的无候选分支，产品版本仍为 v1.0.7 / V58。v1.0.8 保留给后续实际产品迭代。下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究结果与封存摘要](STATUS.md#v108-放量急跌反转研究收口)
 
 ## v1.0.7 正式发行与收口
 
@@ -22,7 +22,7 @@
 | V107 Release Publication | `COMPLETE` | v1.0.7/V58 已公开，发布前认证和发布后匿名完整下载均为 6/6 PASS。 |
 | V107 Post-release Closeout | `COMPLETE` | 发行事实文档已通过 CI 并绑定至 Authority。 |
 
-v1.0.7 状态为 **`RELEASED / CLOSED`**。下一项为 **`NQ-V108-PLAN / NOT_STARTED`**。
+v1.0.7 状态为 **`RELEASED / CLOSED`**。该次发行后收口时登记的下一项为 **`NQ-V108-PLAN / NOT_STARTED`**。
 
 ## v1.0.6 正式发行与收口
 
