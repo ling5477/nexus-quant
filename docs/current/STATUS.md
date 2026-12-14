@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_ci_run=47091248990
-work_batch=NQ-V108-03-NO-CANDIDATE-CLOSEOUT
+work_batch=NQ-V108-RISK-BUDGET-03-NO-CANDIDATE-CLOSEOUT
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=6a5b544d960753020f4249db71254cb1245add27
-work_batch_ci_run=48014265867
-next_action=NQ-V108-NEXT-RESEARCH-PLAN
+work_batch_commit=862e2248041da0e29e2a9b1458b3be61c5ea06f1
+work_batch_ci_run=49217312206
+next_action=NQ-V108-RESEARCH-CAPABILITY-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -72,6 +72,8 @@ nq-current-authority:end -->
 
 **无候选处置。** 合格研究候选为 NONE，独立确认窗口和正式回测均为 0。未实现或激活策略、发布回测、启动 SIM 或进入发行准备。策略盈利能力为 `NOT_ESTABLISHED`。正式发行 v1.0.7（Release ID 471807652），正式及开发 Schema 均为 V58。v1.0.8 留给后续产品迭代。[批次处置](ROADMAP.md#v108-日频风险预算研究已关闭)
 
+研究事实提交 `862e2248041da0e29e2a9b1458b3be61c5ea06f1` 的 CI 为 9/9 SUCCESS。前两次尝试在打包时遇到 Maven Central HTTP 429，第三次尝试通过。下一项为 `NQ-V108-RESEARCH-CAPABILITY-PLAN / NOT_STARTED`，用于规划可复用的研究数据和验证能力。两项已关闭的策略研究继续封存。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/49217312206)
+
 ## V108 放量急跌反转研究收口
 
 V108-01 完成，机制裁决为 **INSUFFICIENT_EVIDENCE**。研究使用 OKX SPOT 1h 的既有暴露样本，窗口为 2026-06-05 00:00 至 2026-08-04 00:00 UTC（右端排他），每标的 1,440 根。对照为同标的、相近跌幅与波动率的普通成交量急跌。收益以单次实际买入名义金额为分母，已计入双边费用和滑点。
@@ -103,7 +105,7 @@ V108-01 完成，机制裁决为 **INSUFFICIENT_EVIDENCE**。研究使用 OKX SP
 
 **无候选处置。** 原计划按预定分支关闭。V108-02 为 `NOT_STARTED / NOT_REQUIRED`，V108-03 为 `CLOSED / NO_QUALIFIED_CANDIDATE`。研究实现候选为 NONE，策略实现、前向确认及 SIM 均未启动。正式回测 0 次，独立确认窗口 0 个，未登记 90 日窗口，未激活策略或发布回测。策略盈利能力为 `NOT_ESTABLISHED`。正式发行仍为 v1.0.7（Release ID 471807652），正式与开发 Schema 均为 V58。v1.0.8 保留给后续产品迭代，本次无产品功能、发行准备或发行。[研究路线](ROADMAP.md)
 
-无候选收口的研究事实提交为 `6a5b544d960753020f4249db71254cb1245add27`，CI 9/9 SUCCESS。下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/48014265867)
+无候选收口的研究事实提交为 `6a5b544d960753020f4249db71254cb1245add27`，CI 9/9 SUCCESS。当时登记的下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/48014265867)
 
 ## NexusQuant v1.0.7 正式发行（2026-12-07）
 
