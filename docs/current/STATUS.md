@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
 accepted_batch_ci_run=47091248990
-work_batch=NQ-V108-03-NO-CANDIDATE-CLOSEOUT
+work_batch=NQ-V108-RISK-BUDGET-03-NO-CANDIDATE-CLOSEOUT
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=6a5b544d960753020f4249db71254cb1245add27
-work_batch_ci_run=48014265867
-next_action=NQ-V108-NEXT-RESEARCH-PLAN
+work_batch_commit=862e2248041da0e29e2a9b1458b3be61c5ea06f1
+work_batch_ci_run=49217312206
+next_action=NQ-V108-RESEARCH-CAPABILITY-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -30,6 +30,49 @@ private_trading=NOT_IMPLEMENTED
 nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
+
+## V108 日频风险预算研究收口
+
+**COMPLETE / CLOSED / INSUFFICIENT_EVIDENCE**。BTC、ETH 均因统计容量不足停止晋级。市场状态覆盖投影和效用模型适用性均通过。此次只验收可检验性，探索段经济方向未披露，经济假设尚无正式历史评价结果。
+
+`SPOT_DAILY_VOLATILITY_EXPOSURE_V1` 是离线研究身份。UTC 00:00 比较前一日的小时对数收益平方和与再往前 30 个完整日的中位数。严格高于中位数时目标敞口 35%，其余为 65%，固定对照为 50%。01:00 按开盘价差额调仓，每侧手续费、滑点各 10 bp。效用风险厌恶系数 γ=5，零假设边界 1 bp/日，设计备择 4 bp/日，单侧 α=0.025，每标的目标功效 90%，设计标准差下限 20 bp。
+
+探索段为 UTC [2023-12-02, 2024-12-02)，每标的扣除 32 个预热日及 1 个窗尾日。评价段为 UTC [2024-12-02, 2026-12-02)，每标的最多 729 个完整日对，维持 `SEALED_FOR_NEW_RESEARCH_LABELS`。以下为冻结结果展示值。
+
+| 指标 | BTC-USDT | ETH-USDT |
+| --- | ---: | ---: |
+| 探索日对 | 333 | 333 |
+| 配对效用差标准差（bp/日） | 40.2211 | 48.3577 |
+| 设计效应 | 1.0000 | 1.0861 |
+| 所需有效日对 | 1,889 | 2,731 |
+| 投影有效日对 | 729.00 | 671.18 |
+| 预计统计功效 | 52.15% | 36.21% |
+
+**三年离线语料。** `okx-spot-hourly-offline.20261209.v1` 来自 OKX_OFFICIAL_PUBLIC，SPOT BTC-USDT、ETH-USDT 1h。UTC [2023-12-02, 2026-12-02) 共 1,096 日，每标的 26,304 根，共 52,608 根。原质量报告的缺失、重复、非预期、无效及未闭合均为零。178 次可审计客户端调用含 176 个成功页及 BTC 第 66、79 页首次传输失败，原边界重试均成功。归档保留连接器响应文本，源站网络报文和底层 HTTP 次数无法独立核实。实际观察取 2026-12-09 各页回执，历史回放假设小时闭合时可见。与 V107 重叠的每标的 4,320 根原始字段一致，旧 V2 中 BTC 计价成交量的 3,888 处差异均符合八位小数舍入。保留原暴露登记及未知暴露限制。
+
+**封存凭据。** 已核对原始文件、五个脚本、17 项通过的合成测试及两次执行回执。首次与同输入复核的两份标的统计及裁决逐字节一致，执行器两次均读取评价行情 0 根。维护者保留本地离线语料与统计工具，未写入 Java Dataset V2。下列摘要可定位原件，数据与脚本留在原证据目录。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 批准规划 | `31623a293d8ac9ea0b69f749b17fb5c1949a5b9e723f617396d2d4ce170fa738` |
+| 三年语料清单 | `f467d6ce999462a6de2ecb7f1c2dcd7e11fa076155f38aa1d8e5001c9959d7f6` |
+| BTC-USDT 规范化 CSV | `daecffcd48d5dc557f777c6bf662ffb819b87ade68a6353fbf1af3d16e5f1b28` |
+| ETH-USDT 规范化 CSV | `c8e265103883899102bd81105b93b01d640eae835256929f20015fbdc6bd86ef` |
+| `research-protocol.json` | `99281dbacb0216fe8738cc1f7b87be70d89f4e210bc2cea149a0de7f37bca6a5` |
+| `script-inventory.json` | `aec11b5f1d4ad4d23608d71b0632e09fd1fb90b5d82b4947c79ba16851090654` |
+| `synthetic-test-results.json` | `503e15b1a6b146652e51d4c26fecfbf14676512be9e2d4a1fde62f16d3966765` |
+| `data-verification.json` | `9528350a8abda5123d974dfcbefa7b565418d04aabdcf1d0e83c4e2dc7c3b3ee` |
+| `window-isolation-report.json` | `fd15880e15b8ccb3cffae080a62b280d0f325641bcbd34e1e4c41dcc91d1eeb1` |
+| `btc-feasibility.json` | `2273018f7b544550557900839a331994e99edc24f3845980d4860cd14eb16ff2` |
+| `eth-feasibility.json` | `2ec12f55840ef8c4d85928b2cdf211386c1ae61d6d4f679d3deefc54731c1493` |
+| `feasibility-decision.json` | `3a79a1c780a585f7ddfd4be2537f80aedf4aab82a3ca12eef8cb2c0514a00d70` |
+| `exposure-register.json` | `ab4cf01df51fdfd4f4c6156c1be951f82b5a52bb3a8d6e11e15c38bedae9e35b` |
+| `first-pass.json` | `9318814f8a0d4f25f69152277dbaa70a33499196791779c3fbc3ccd3652bd6ab` |
+| `consistency-check.json` | `409a07d1c4a86ceb801f8152dbf2a1a801ecb041fda5b28c7a9ed094e11aa85d` |
+
+**无候选处置。** 合格研究候选为 NONE，独立确认窗口和正式回测均为 0。未实现或激活策略、发布回测、启动 SIM 或进入发行准备。策略盈利能力为 `NOT_ESTABLISHED`。正式发行 v1.0.7（Release ID 471807652），正式及开发 Schema 均为 V58。v1.0.8 留给后续产品迭代。[批次处置](ROADMAP.md#v108-日频风险预算研究已关闭)
+
+研究事实提交 `862e2248041da0e29e2a9b1458b3be61c5ea06f1` 的 CI 为 9/9 SUCCESS。前两次尝试在打包时遇到 Maven Central HTTP 429，第三次尝试通过。下一项为 `NQ-V108-RESEARCH-CAPABILITY-PLAN / NOT_STARTED`，用于规划可复用的研究数据和验证能力。两项已关闭的策略研究继续封存。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/49217312206)
 
 ## V108 放量急跌反转研究收口
 
@@ -62,7 +105,7 @@ V108-01 完成，机制裁决为 **INSUFFICIENT_EVIDENCE**。研究使用 OKX SP
 
 **无候选处置。** 原计划按预定分支关闭。V108-02 为 `NOT_STARTED / NOT_REQUIRED`，V108-03 为 `CLOSED / NO_QUALIFIED_CANDIDATE`。研究实现候选为 NONE，策略实现、前向确认及 SIM 均未启动。正式回测 0 次，独立确认窗口 0 个，未登记 90 日窗口，未激活策略或发布回测。策略盈利能力为 `NOT_ESTABLISHED`。正式发行仍为 v1.0.7（Release ID 471807652），正式与开发 Schema 均为 V58。v1.0.8 保留给后续产品迭代，本次无产品功能、发行准备或发行。[研究路线](ROADMAP.md)
 
-无候选收口的研究事实提交为 `6a5b544d960753020f4249db71254cb1245add27`，CI 9/9 SUCCESS。下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/48014265867)
+无候选收口的研究事实提交为 `6a5b544d960753020f4249db71254cb1245add27`，CI 9/9 SUCCESS。当时登记的下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/48014265867)
 
 ## NexusQuant v1.0.7 正式发行（2026-12-07）
 

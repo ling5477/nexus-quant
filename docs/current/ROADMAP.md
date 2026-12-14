@@ -1,3 +1,15 @@
+## V108 日频风险预算研究已关闭
+
+| 批次 | 处置 | 依据 |
+| --- | --- | --- |
+| RISK-BUDGET-01 可检验性 | COMPLETE / INSUFFICIENT_EVIDENCE | BTC、ETH 预计功效分别为 52.15%、36.21%，均低于 90%。 |
+| RISK-BUDGET-02 历史经济评价 | NOT_STARTED / NOT_REQUIRED | 统计容量未达标，评价段继续封存，未生成新研究标签。 |
+| RISK-BUDGET-03 无候选收口 | CLOSED / NO_QUALIFIED_CANDIDATE | 无合格候选，独立确认窗口和正式回测均为 0，未进入策略实现或 SIM。 |
+
+保留三年离线语料、原始失败与恢复记录、统计工具及历史暴露边界。研究在原样本范围和功效条件下关闭，正式版本仍为 v1.0.7 / V58。[研究结果与封存摘要](STATUS.md#v108-日频风险预算研究收口)
+
+下一项为 `NQ-V108-RESEARCH-CAPABILITY-PLAN / NOT_STARTED`，范围为可复用的研究数据和验证能力规划。放量反转与日频风险预算研究均已关闭。
+
 ## V108 放量反转研究计划已关闭
 
 | 批次 | 处置 | 依据 |
@@ -6,7 +18,7 @@
 | V108-02 策略实现与历史验证 | NOT_STARTED / NOT_REQUIRED | 无合格研究候选，正式回测 0 次。 |
 | V108-03 无候选收口 | CLOSED / NO_QUALIFIED_CANDIDATE | 独立确认窗口 0 个，90 日前向确认及 SIM 均未启动。 |
 
-本轮完成原研究计划的无候选分支，产品版本仍为 v1.0.7 / V58。v1.0.8 保留给后续实际产品迭代。下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究结果与封存摘要](STATUS.md#v108-放量急跌反转研究收口)
+本轮完成原研究计划的无候选分支，产品版本仍为 v1.0.7 / V58。v1.0.8 保留给后续实际产品迭代。当时登记的下一项为 `NQ-V108-NEXT-RESEARCH-PLAN / NOT_STARTED`，用于单独规划新的研究方向。[研究结果与封存摘要](STATUS.md#v108-放量急跌反转研究收口)
 
 ## v1.0.7 正式发行与收口
 
