@@ -61,7 +61,7 @@ def exposure_chain(archive: bytes, extended: bytes) -> Document:
         symbols = [s.strip() + "-USDT" for s in row["symbols"].split(",")]
         if version == "V108":
             kinds = ["FEATURE", "EVENT", "RETURN"]
-        elif version == "本轮":
+        elif row["labels"].partition("；")[0] == "RAW_QC_ONLY":
             kinds = ["RAW_QC"]
         elif version == "历史默认":
             kinds = ["UNKNOWN_PRIOR_EXPOSURE"]
@@ -419,7 +419,7 @@ def freeze(root: Path) -> Document:
 def slice_corpus(root: Path, symbol: str) -> Document:
     with writer(root):
         state = verify(root, locked=True)
-        require(state.protocol_id, "FREEZE_REQUIRED")
+        require(state.protocol_id, "PROTOCOL_NOT_FROZEN")
         require(symbol in corpus.SYMBOLS and not (root / "inputs" / symbol).exists(), "SLICE_CONFLICT")
         days, info, reads = _slice_metadata(state, symbol)
         source = Path(state.registration["sourceDirectory"]) / "normalized" / (symbol + ".csv")

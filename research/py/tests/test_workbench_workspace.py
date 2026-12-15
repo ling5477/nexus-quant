@@ -68,6 +68,11 @@ def test_prior_required_and_determinism(prepared, registration):
     for file, original in zip(("archive.json", "extension.json"), EXPOSURES, strict=True):
         assert (prepared / "exposure" / file).read_bytes() == original.read_bytes()
     chain = document(prepared / "exposure/register.json")
+    # 固定归档中的全窗质量检查和未知历史暴露必须同时保留，不能误记为收益研究。
+    assert identity(chain) == "84ef9c064d38780143420a2165d580eb117c8a6a19b08ce5c2c620dcaa52649d"
+    full_window = [item["labelKinds"] for item in chain["entries"]
+                   if item["utcHalfOpen"] == ["2023-12-02", "2026-12-02"]]
+    assert full_window == [["RAW_QC"], ["UNKNOWN_PRIOR_EXPOSURE"]]
     assert chain["independence"] == "UNKNOWN_PRIOR_EXPOSURE"
     assert {k for e in chain["entries"] for k in e["labelKinds"]} >= {
         "RAW_QC",
@@ -186,8 +191,9 @@ def test_exploration_only(prepared, monkeypatch):
         return original(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "open", guard)
-    with pytest.raises(Invalid, match="FREEZE_REQUIRED"):
+    with pytest.raises(Invalid, match="^PROTOCOL_NOT_FROZEN$"):
         workspace.slice_corpus(prepared, "BTC-USDT")
+    assert not seen and not any((prepared / "inputs").iterdir())
     draft = document(prepared / "draft.json")
     changed = {**draft, "exploration": ["2023-12-02", "2024-12-03"]}
     (prepared / "draft.json").write_bytes(canonical(changed))
