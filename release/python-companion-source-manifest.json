@@ -40,6 +40,12 @@
     "research/py/src/nq_research/serialization/canonical.py",
     "research/py/src/nq_research/strategy/__init__.py",
     "research/py/src/nq_research/strategy/sample_strategy.py",
+    "research/py/src/nq_research/workbench/__init__.py",
+    "research/py/src/nq_research/workbench/cli.py",
+    "research/py/src/nq_research/workbench/corpus.py",
+    "research/py/src/nq_research/workbench/evidence.py",
+    "research/py/src/nq_research/workbench/protocol.py",
+    "research/py/src/nq_research/workbench/workspace.py",
     "scripts/release/python_companion.py",
     "scripts/release/release_source.py"
   ]

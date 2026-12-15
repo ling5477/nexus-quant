@@ -18,6 +18,48 @@
 - `src/nq_research/evaluation/`：离线指标、参数集合与诊断 artifact。
 - `src/nq_research/experiment/`：实验元数据与参数身份。
 - `src/nq_research/reporting/`：离线运行摘要。
+- `src/nq_research/workbench/` 负责离线归档注册、协议冻结、探索切片与证据验真。
+
+## 离线研究工作台
+
+当前源码支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码环境，已发布的 1.0.7 包不含本增量。可将每行的 `python -m nq_research` 换成同环境的 `nq-research`。
+
+在 PowerShell 中将 `$archive` 和 `$history` 分别指向归档和风险预算证据目录。选择已存在、可写且位于两者之外的短路径 `$lab`，其中 `registry`、`space` 必须尚不存在。先确认可信摘要与目标版本对应。每条命令都要检查退出码，失败即停。
+
+```powershell
+$PSNativeCommandUseErrorActionPreference = $true
+$ErrorActionPreference = 'Stop'
+$trusted = 'f467d6ce999462a6de2ecb7f1c2dcd7e11fa076155f38aa1d8e5001c9959d7f6'
+$ws = "$lab/space"
+python -m nq_research workbench corpus verify --manifest "$archive/data-manifest.json" --expect-sha256 $trusted --out "$lab/registry"
+python -m nq_research workbench workspace init --workspace $ws --registration "$lab/registry/registration.json" --exposure "$archive/exposure-register.json" --exposure "$history/exposure-register.json"
+python -m nq_research workbench protocol prepare --workspace $ws --template daily-paired
+```
+
+仅编辑 `$ws/draft.json`。以 UTF-8 无 BOM 保存，保留模板固定字段。请勿输入私密信息、脚本、命令、路径或表达式。冻结前逐项检查下列内容。
+
+| 字段 | 填写规则 |
+| --- | --- |
+| hypothesis、primaryEndpoint、stopCondition、budget.familyId | 各填 1 至 320 字的简短描述或标识。按 UTC 日、每标的独立登记配对差，单位 bp/day |
+| exploration、warmupDays | 起止日期数组，格式 YYYY-MM-DD，左闭右开，含预热。仅允许 2023-12-02 至 2024-12-02 的子窗。预热天数为非负整数，另需一根前序收盘。历史日历使用 31 日加前序收盘，首 32 日排除 |
+| costAssumptions | feeBps 与 slippageBps 均为单边成交额基点，非负且小于 10000 |
+| design | minimumEffect、alternative、sigmaFloor、assumedSigma 按主单位填写，备择高于最低效应，两项尺度为正。assumedDesignEffect 至少 1，家族 alpha 在 (0, 0.5)，power 在 (0.5, 1)。这些仅作声明 |
+| budget、seed | comparisons、maxAttempts 各为 1 至 10000 的整数，seed 为无符号 32 位整数 |
+
+成本和 design 数值用十进制字符串，例如 `"0.05"`，不接受指数、负零、冗余前导零或小数末零。保留两标的、评价封存状态和时钟约束。确认草稿后执行下列命令。
+
+```powershell
+python -m nq_research workbench protocol freeze --workspace $ws
+python -m nq_research workbench corpus slice --workspace $ws --symbol BTC-USDT
+python -m nq_research workbench corpus slice --workspace $ws --symbol ETH-USDT
+python -m nq_research workbench evidence verify --workspace $ws
+```
+
+注册以清单、原始请求及响应、规范 CSV、质量报告、页映射与日索引确定 corpusId。本地源目录单独保存在 registration.json，移动后请重新注册。全窗读取仅用于原始质量核验。工作区仅接受与上述语料身份相符的两份暴露记录，按归档在前、扩展在后导入。历史未知范围保留 UNKNOWN_PRIOR_EXPOSURE，所有日期均无独立盲样资格。
+
+每工作区只冻结一次。修改已冻结协议时，新建工作区并为 init 增加 `--parent-protocol <旧工作区>/frozen/<完整协议摘要>/protocol.json`。保留旧工作区。输入切片按注册的逐日偏移读取，`inputs/<标的>/calendar.json` 记录可见性、理论端点与排除项。小时开盘加一小时是回顾可见假设，实际采集时钟见 pages.json。UTC 00 时决策，01 时进入，24 小时后的退出须严格早于探索上限。评价段 [2024-12-02, 2026-12-02) 始终封存。工作台不计算特征、收益、统计量，也不产生交易或正式回测事实。
+
+stdout 每次返回一个 JSON，失败原因同时写入 stderr。退出码 0 表示成功，1 表示输入或文件错误，2 表示命令用法错误。保留 corpusId、registrationSha256、workspaceId、protocolId 与最后的 evidenceHeadSha256 到独立可信位置。验真覆盖已登记的本地快照、成员、顺序、切片范围和回执，未冻结的草稿仍可编辑。外部原件复核请向全新目录再次注册。目录锁或 pending 残留会阻止继续发布，先保存现场并核查写者状态，勿删除记录或覆盖重试。整体替换需依靠外部可信摘要识别。
 - `src/nq_research/cli.py`：组合上述模块的命令入口；当前没有独立 backtest 实现包。
 - `datasets/`：研究数据资产说明，不是 Python `dataset` package。
 - `tests/`

@@ -31,6 +31,20 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## V108 离线语料与研究工作区
+
+CAPABILITY-01 在 Python Research Companion 源码中提供离线语料注册、暴露登记、日频配对协议冻结、探索切片和证据验真。[命令和数据边界](../../research/py/README.md#离线研究工作台)
+
+**本地验证事实。** OKX SPOT BTC-USDT、ETH-USDT 每标的 26,304 根，534 个原始成员，两次注册的四份输出分别一致。全窗读取只用于质量和完整性核验。探索前缀每标的 8,784 根，与历史切片逐字节一致。评价段 UTC [2024-12-02, 2026-12-02) 继续封存。历史未知暴露仍为 `UNKNOWN_PRIOR_EXPOSURE`。
+
+| 验真对象 | SHA-256 |
+| --- | --- |
+| corpusId | `80d7f80391301394fea2a2e5909e1d94b6ce0e3e5f9721cd1a5d0cea8c82a04a` |
+| protocolId | `b8f51867bf09e07ac1467c63906da98ab932b0a667c3b1a07528f18af0196ad8` |
+| evidenceHeadSha256 | `f4a8188766fb9bf52dcc69e8b40f95600a13421ca936a195aa284fb58a0afc42` |
+
+`BYTE_AND_REFERENCE_CLOSURE` 只验证文件字节、顺序、引用与访问范围，不证明科学有效性或独立市场证据。未计算新收益、生成策略或运行正式回测。Windows CPython 3.11.9 Wheel 安装资格尚未验证。
+
 ## V108 日频风险预算研究收口
 
 **COMPLETE / CLOSED / INSUFFICIENT_EVIDENCE**。BTC、ETH 均因统计容量不足停止晋级。市场状态覆盖投影和效用模型适用性均通过。此次只验收可检验性，探索段经济方向未披露，经济假设尚无正式历史评价结果。
