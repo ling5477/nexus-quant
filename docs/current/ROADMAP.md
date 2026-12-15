@@ -1,3 +1,16 @@
+## V108 研究能力产品化
+
+正式发行 v1.0.7 / V58，目标版本 v1.0.8。[当前状态与验收证据](STATUS.md#v108-离线语料与研究工作区)
+
+| 工作项 | 状态 | 范围 |
+| --- | --- | --- |
+| RESEARCH-CAPABILITY-PLAN | ACCEPTED | 可复用的离线语料、工作区和研究验证能力 |
+| CAPABILITY-01 | ACCEPTED / CI_GREEN | 注册、历史暴露、协议冻结、探索切片及证据验真 |
+| CAPABILITY-02 | NOT_STARTED | 统计研究设计 |
+| CAPABILITY-03 | NOT_STARTED | Companion 集成与安装资格验证 |
+
+下一项为 `NQ-V108-IMPLEMENTATION-CAPABILITY-02-STATISTICAL-RESEARCH-DESIGN`。评价段继续封存，不启动正式回测或 SIM。
+
 ## V108 日频风险预算研究已关闭
 
 | 批次 | 处置 | 依据 |
@@ -8,7 +21,7 @@
 
 保留三年离线语料、原始失败与恢复记录、统计工具及历史暴露边界。研究在原样本范围和功效条件下关闭，正式版本仍为 v1.0.7 / V58。[研究结果与封存摘要](STATUS.md#v108-日频风险预算研究收口)
 
-下一项为 `NQ-V108-RESEARCH-CAPABILITY-PLAN / NOT_STARTED`，范围为可复用的研究数据和验证能力规划。放量反转与日频风险预算研究均已关闭。
+放量反转与日频风险预算研究均已关闭，继续保留无合格候选的裁决。
 
 ## V108 放量反转研究计划已关闭
 

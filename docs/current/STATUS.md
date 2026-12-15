@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V107-02-STRATEGY-RESEARCH-DECISION
+accepted_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-01-OFFLINE-CORPUS-AND-WORKSPACE
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
-accepted_batch_acceptance_head=eaa3ecdb69ae498db8942e30699d9cd3eeb48164
-accepted_batch_ci_run=47091248990
-work_batch=NQ-V108-RISK-BUDGET-03-NO-CANDIDATE-CLOSEOUT
+accepted_batch_implementation_commit=b5427342aa168df79e46e928a61b0adad664ae9f
+accepted_batch_acceptance_head=b5427342aa168df79e46e928a61b0adad664ae9f
+accepted_batch_ci_run=49465691242
+work_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-01-OFFLINE-CORPUS-AND-WORKSPACE
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=862e2248041da0e29e2a9b1458b3be61c5ea06f1
-work_batch_ci_run=49217312206
-next_action=NQ-V108-RESEARCH-CAPABILITY-PLAN
+work_batch_commit=b5427342aa168df79e46e928a61b0adad664ae9f
+work_batch_ci_run=49465691242
+next_action=NQ-V108-IMPLEMENTATION-CAPABILITY-02-STATISTICAL-RESEARCH-DESIGN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -30,6 +30,25 @@ private_trading=NOT_IMPLEMENTED
 nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
+
+## V108 离线语料与研究工作区
+
+`NQ-V108-RESEARCH-CAPABILITY-PLAN` 已接受。**CAPABILITY-01 = ACCEPTED / CI_GREEN**。实现与验收身份均为 `b5427342aa168df79e46e928a61b0adad664ae9f`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/49465691242) 第 1 次运行 9/9 成功。下一项为 `NQ-V108-IMPLEMENTATION-CAPABILITY-02-STATISTICAL-RESEARCH-DESIGN`，状态 `NOT_STARTED`。CAPABILITY-03 亦为 `NOT_STARTED`。正式发行仍为 v1.0.7 / V58，目标版本为 v1.0.8。
+
+CAPABILITY-01 在 Python Research Companion 源码中提供离线语料注册、暴露登记、日频配对协议冻结、探索切片和证据验真。[命令和数据边界](../../research/py/README.md#离线研究工作台)
+
+**本地验证事实。** OKX SPOT BTC-USDT、ETH-USDT 每标的 26,304 根，534 个原始成员，两次注册的四份输出分别一致。全窗读取只用于质量和完整性核验。探索前缀每标的 8,784 根，与历史切片逐字节一致。评价段 UTC [2024-12-02, 2026-12-02) 继续封存。历史未知暴露仍为 `UNKNOWN_PRIOR_EXPOSURE`。
+
+| 验真对象 | SHA-256 |
+| --- | --- |
+| corpusId | `80d7f80391301394fea2a2e5909e1d94b6ce0e3e5f9721cd1a5d0cea8c82a04a` |
+| protocolId | `b8f51867bf09e07ac1467c63906da98ab932b0a667c3b1a07528f18af0196ad8` |
+| evidenceHeadSha256 | `f4a8188766fb9bf52dcc69e8b40f95600a13421ca936a195aa284fb58a0afc42` |
+| 修正候选隔离复验 evidenceHeadSha256 | `4f2ca55d9d9be1c784e42425c3038bdb06dbaf66396c07324aaddc53a94d1641` |
+
+[原实现 CI](https://github.com/ling5477/nexus-quant/actions/runs/49464834464) 有两项失败。治理检查发现两个阶段用语，Flyway 准备依赖时遭遇 Maven Central HTTP 429。修正候选按质量标签继承暴露，并明确协议未冻结时的拒绝原因。独立目录复验沿用原注册，暴露摘要、协议、两份探索切片和日历均与原件一致。
+
+`BYTE_AND_REFERENCE_CLOSURE` 只验证文件字节、顺序、引用与访问范围，不证明科学有效性或独立市场证据。未计算新收益、生成策略或运行正式回测。Windows CPython 3.11.9 Wheel 安装资格尚未验证。
 
 ## V108 日频风险预算研究收口
 
@@ -72,7 +91,7 @@ nq-current-authority:end -->
 
 **无候选处置。** 合格研究候选为 NONE，独立确认窗口和正式回测均为 0。未实现或激活策略、发布回测、启动 SIM 或进入发行准备。策略盈利能力为 `NOT_ESTABLISHED`。正式发行 v1.0.7（Release ID 471807652），正式及开发 Schema 均为 V58。v1.0.8 留给后续产品迭代。[批次处置](ROADMAP.md#v108-日频风险预算研究已关闭)
 
-研究事实提交 `862e2248041da0e29e2a9b1458b3be61c5ea06f1` 的 CI 为 9/9 SUCCESS。前两次尝试在打包时遇到 Maven Central HTTP 429，第三次尝试通过。下一项为 `NQ-V108-RESEARCH-CAPABILITY-PLAN / NOT_STARTED`，用于规划可复用的研究数据和验证能力。两项已关闭的策略研究继续封存。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/49217312206)
+研究事实提交 `862e2248041da0e29e2a9b1458b3be61c5ea06f1` 的 CI 为 9/9 SUCCESS。前两次尝试在打包时遇到 Maven Central HTTP 429，第三次尝试通过。两项已关闭的策略研究继续封存。[研究事实 CI](https://github.com/ling5477/nexus-quant/actions/runs/49217312206)
 
 ## V108 放量急跌反转研究收口
 

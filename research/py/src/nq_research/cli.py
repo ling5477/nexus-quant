@@ -32,6 +32,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     and prints a deterministic summary, so it provides a stable executable entrypoint
     without coupling Python code to live trading, auth, recovery, or ledger runtime paths.
     """
+    actual = sys.argv[1:] if argv is None else argv
+    if actual and actual[0] == "workbench":
+        from nq_research.workbench.cli import main as workbench_main
+
+        return workbench_main(actual[1:])
+
     parser = argparse.ArgumentParser(prog="nq-research", description="NexusQuant offline research utilities.")
     parser.add_argument("--bars-csv", type=Path, help="Local CSV with bar columns produced by research fixtures.")
     parser.add_argument("--summary-format", choices=("json", "text"), default="json", help="Run summary output format.")
