@@ -31,6 +31,20 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## V108 统计研究设计
+
+**本地实施验证。** Python Workbench 的 `DAILY_PAIRED_CAPACITY_V1` 支持事前样本量、功效与最小可检测效应计算，以及中心化日对的时间依赖、覆盖投影、联合移动块重抽和本地处置。[命令与统计解释](../../research/py/README.md#统计解释)
+
+| 合成案例 | 观察裁决 | 退出码 | 处置与复算 |
+| --- | --- | ---: | --- |
+| IID | FEASIBLE | 0 | CLOSE_SYNTHETIC，复算一致 |
+| 常量 | INSUFFICIENT_EVIDENCE | 3 | CLOSE_SYNTHETIC，复算一致 |
+| 重叠持有 | METHOD_NOT_APPLICABLE | 4 | CLOSE_SYNTHETIC，复算一致 |
+
+计算实现指纹为 `6c2a57b4024899b3d518b2dbaf504ac6723aac086d69b3d49cc8d910559de1f0`。修正取整边界和极端输入后，隔离复验的三组稳定结果与原结果逐字节一致。外部样本导入仅以人工统计向量和合成语料验证。FEASIBLE 只表示给定假设下的检验容量。中心化误差范围无法给出原经济均值或其置信区间。
+
+原风险预算兼容性仅为 `SUMMARY_ONLY`，逐日复算 `UNAVAILABLE`，经济方向 `NOT_DISCLOSED`。评价窗仍封存，无新增真实研究标签或正式回测。目标 Windows CPython 3.11.9 Wheel 安装资格尚未验证。
+
 ## V108 离线语料与研究工作区
 
 `NQ-V108-RESEARCH-CAPABILITY-PLAN` 已接受。**CAPABILITY-01 = ACCEPTED / CI_GREEN**。实现与验收身份均为 `b5427342aa168df79e46e928a61b0adad664ae9f`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/49465691242) 第 1 次运行 9/9 成功。下一项为 `NQ-V108-IMPLEMENTATION-CAPABILITY-02-STATISTICAL-RESEARCH-DESIGN`，状态 `NOT_STARTED`。CAPABILITY-03 亦为 `NOT_STARTED`。正式发行仍为 v1.0.7 / V58，目标版本为 v1.0.8。
