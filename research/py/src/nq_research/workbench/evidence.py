@@ -9,6 +9,8 @@ import platform
 import re
 import stat
 import tempfile
+import tomllib
+from importlib.metadata import version
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -46,6 +48,27 @@ def canonical(value: object) -> bytes:
 
 def identity(value: object) -> str:
     return digest(canonical(value))
+
+
+def implementation_id() -> str:
+    # 指纹只绑定计算与验真代码，不混入本机路径和运行时间。
+    root = Path(__file__).parent
+    names = ("design", "dependence", "samples", "examples", "protocol", "workspace", "evidence", "cli", "corpus")
+    hashes = {name: digest(Reader().read(root / (name + ".py"))) for name in names}
+    hashes["factors/numeric"] = digest(Reader().read(root.parent / "factors/numeric.py"))
+    return identity(hashes)
+
+
+def runtime() -> Document:
+    return dict(python=platform.python_version(), numpy=numpy.__version__)
+
+
+def package_version() -> str:
+    # 可编辑安装的元数据可能滞后，源码运行用同项目声明；安装包使用分发元数据。
+    src = Path(__file__).parents[2]
+    if src.name == "src" and (src.parent / "pyproject.toml").is_file():
+        return str(tomllib.loads(Reader().read(src.parent / "pyproject.toml").decode())["project"]["version"])
+    return version("nexus-quant-research")
 
 
 def check_hash(value: object) -> None:
@@ -206,7 +229,7 @@ def fresh_directory(output: Path) -> Iterator[Path]:
 def receipt(number: int, action: str, previous: str | None, files: dict[str, str], reads: Document) -> Document:
     body = dict(
         schemaVersion="research-evidence.v1",
-        runtime=dict(python=platform.python_version(), numpy=numpy.__version__),
+        runtime=runtime(),
         number=number,
         operation=action,
         previousSha256=previous,
@@ -249,6 +272,7 @@ def writer(root: Path) -> Iterator[None]:
     checked(root, directory=True)
     # 在创建锁之前拒绝误传的原始归档、注册目录或未初始化目录。
     require(document(root / "workspace.json").get("schemaVersion") == "research-workspace.v1", "WORKSPACE_REQUIRED")
+    require(not members(root / "dispositions", 1), "WORKSPACE_CLOSED")
     lock = root / ".writer"
     try:
         lock.mkdir()

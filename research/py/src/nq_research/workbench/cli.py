@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Never
 
-from . import corpus, workspace
+from . import corpus, workspace, design, examples
 from .evidence import Document, Invalid, identity
 
 
@@ -41,6 +41,8 @@ def parser() -> Parser:
         ("corpus", ("verify", "slice")),
         ("workspace", ("init",)),
         ("protocol", ("prepare", "freeze")),
+        ("design", ("requirements", "feasibility")),
+        ("disposition", ("record",)),
         ("evidence", ("verify",)),
     ):
         sub = groups.add_parser(group).add_subparsers(required=True)
@@ -59,7 +61,21 @@ def parser() -> Parser:
                 p.add_argument("--exposure", type=Path, required=True, action="append")
                 p.add_argument("--parent-protocol", type=Path)
             elif action == "protocol.prepare":
-                p.add_argument("--template", required=True, choices=("daily-paired",))
+                choice = p.add_mutually_exclusive_group(required=True)
+                choice.add_argument("--template", choices=("daily-paired",))
+                choice.add_argument("--example", choices=examples.CASES)
+            elif action == "design.feasibility":
+                choice = p.add_mutually_exclusive_group(required=True)
+                choice.add_argument("--sample-manifest", type=Path)
+                choice.add_argument("--example", choices=examples.CASES)
+            elif action == "disposition.record":
+                p.add_argument(
+                    "--decision",
+                    required=True,
+                    choices=("CLOSE_SYNTHETIC", "CLOSE_INSUFFICIENT", "CLOSE_NOT_APPLICABLE", "SUBMIT_FOR_REVIEW"),
+                )
+            elif action == "evidence.verify":
+                p.add_argument("--recompute", action="store_true")
             elif action == "corpus.slice":
                 p.add_argument("--symbol", required=True, choices=corpus.SYMBOLS)
     return root
@@ -85,7 +101,7 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
             ],
         )
     if args.operation == "evidence.verify":
-        state = workspace.verify(root)
+        state = workspace.verify(root, recompute=args.recompute)
         return (
             "VERIFIED",
             dict(
@@ -102,14 +118,35 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
                     }
                 ),
                 draftBound=state.protocol_id is not None,
-                verification="BYTE_AND_REFERENCE_CLOSURE",
+                verification="SYNTHETIC_RECOMPUTED" if args.recompute else "BYTE_AND_REFERENCE_CLOSURE",
                 operations=len(state.receipts),
                 evidenceHeadSha256=identity(state.receipts[-1]),
+                **(
+                    dict(
+                        sourceKind=state.draft["sourceKind"],
+                        resultHashes={name: identity(value) for name, value in state.results.items()},
+                        dispositionSha256=identity(state.disposition) if state.disposition else None,
+                    )
+                    if state.protocol_id and "study" in state.draft
+                    else {}
+                ),
             ),
             [],
         )
     if args.operation == "protocol.prepare":
-        status, result = "PREPARED", workspace.prepare(root)
+        status, result = "PREPARED", workspace.prepare(root, args.example)
+        if args.example:
+            result["sourceKind"] = "SYNTHETIC_ONLY"
+    elif args.operation.startswith("design."):
+        result = workspace.run_design(
+            root,
+            args.operation.split(".")[1],
+            case=getattr(args, "example", None),
+            manifest=getattr(args, "sample_manifest", None),
+        )
+        status = result["status"]
+    elif args.operation == "disposition.record":
+        status, result = "RECORDED", workspace.record_disposition(root, args.decision)
     elif args.operation == "protocol.freeze":
         status, result = "FROZEN", workspace.freeze(root)
     else:
@@ -127,12 +164,15 @@ def main(argv: Sequence[str]) -> int:
         args = parser().parse_args(argv)
         op = args.operation
         status, result, outputs = dispatch(args)
+        code = design.CODES.get(status, 0)
     except HelpRequested as help_request:
         status, result = "HELP", {"usage": str(help_request)}
     except UsageError:
         code, status, reason = 2, "CLI_USAGE_ERROR", "CLI_USAGE_ERROR"
     except Invalid as exc:
         code, status, reason = 1, "FAILED", str(exc)
+        if reason == "REPLAY_UNAVAILABLE":
+            status = reason
     except FileExistsError:
         code, status, reason = 1, "FAILED", "OUTPUT_EXISTS"
     except OSError:
@@ -147,8 +187,8 @@ def main(argv: Sequence[str]) -> int:
                 schemaVersion="workbench-response.v1",
                 operation=op,
                 status=status,
-                reasonCodes=[reason] if reason else [],
-                sourceKind="OFFLINE_CORPUS",
+                reasonCodes=[reason] if reason else result.get("reasonCodes", []),
+                sourceKind=result.get("sourceKind", "OFFLINE_CORPUS"),
                 hashes={k: v for k, v in result.items() if k.endswith(("Id", "Sha256")) and v},
                 outputs=outputs,
                 result=result,

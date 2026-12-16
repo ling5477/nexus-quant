@@ -111,7 +111,7 @@ def test_both_entry_points(mode, tmp_path):
         ["corpus", "slice", "--work", "private", "--symbol", "BTC-USDT"],
         ["corpus", "slice", "--workspace", "private", "--symbol", "BTC-USDT", "--end", "2025-01-01"],
         ["protocol", "prepare", "--workspace", "private", "--template", "daily-paired", "--example", "iid"],
-        ["evidence", "verify", "--workspace", "private", "--recompute"],
+        ["evidence", "verify", "--workspace", "private", "--recomp"],
         ["design", "requirements"],
     ],
 )

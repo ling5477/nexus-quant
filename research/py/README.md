@@ -44,12 +44,15 @@ python -m nq_research workbench protocol prepare --workspace $ws --template dail
 | exploration、warmupDays | 起止日期数组，格式 YYYY-MM-DD，左闭右开，含预热。仅允许 2023-12-02 至 2024-12-02 的子窗。预热天数为非负整数，另需一根前序收盘。历史日历使用 31 日加前序收盘，首 32 日排除 |
 | costAssumptions | feeBps 与 slippageBps 均为单边成交额基点，非负且小于 10000 |
 | design | minimumEffect、alternative、sigmaFloor、assumedSigma 按主单位填写，备择高于最低效应，两项尺度为正。assumedDesignEffect 至少 1，家族 alpha 在 (0, 0.5)，power 在 (0.5, 1)。这些仅作声明 |
-| budget、seed | comparisons、maxAttempts 各为 1 至 10000 的整数，seed 为无符号 32 位整数 |
+| budget、seed | comparisons 为最大比较数，至少覆盖所选序列，至多 10000。每份新协议固定一个参数变体、一次观察尝试，maxAttempts 填 1。seed 为无符号 32 位整数 |
+| study | availableCalendarPairs 为预热和末端扣除后的投影容量，本归档取 1 至 729。dependenceDays 声明预期依赖范围，超过 28 日停止适用。generator 与 generatorVersion 标识上游生成方法。legs 依次标识配对两腿，parameterVariants 填单个变体标识。标识只表示数据定义，不执行代码 |
+| study.states、study.coverage | 不分组用 ["ALL"]，分组填两个不同状态标识。minimumWeeks、stateDays、stateWeeks、stateEffectiveDays 分别限制投影总周、分组日、分组周和分组有效日。非负整数，0 表示不另设经济门槛，仍须满足方法限制 |
 
-成本和 design 数值用十进制字符串，例如 `"0.05"`，不接受指数、负零、冗余前导零或小数末零。保留两标的、评价封存状态和时钟约束。确认草稿后执行下列命令。
+成本和 design 数值用十进制字符串，例如 `"0.05"`，不接受指数、负零、冗余前导零或小数末零。symbols 可选其中一个或按模板顺序保留两者。保留评价封存状态和时钟约束。以下展示双标的流程。requirements 返回 3 时保留结果，直接按缺证处置，停止执行后续切片与观察命令。
 
 ```powershell
 python -m nq_research workbench protocol freeze --workspace $ws
+python -m nq_research workbench design requirements --workspace $ws
 python -m nq_research workbench corpus slice --workspace $ws --symbol BTC-USDT
 python -m nq_research workbench corpus slice --workspace $ws --symbol ETH-USDT
 python -m nq_research workbench evidence verify --workspace $ws
@@ -57,9 +60,52 @@ python -m nq_research workbench evidence verify --workspace $ws
 
 注册以清单、原始请求及响应、规范 CSV、质量报告、页映射与日索引确定 corpusId。本地源目录单独保存在 registration.json，移动后请重新注册。全窗读取仅用于原始质量核验。工作区仅接受与上述语料身份相符的两份暴露记录，按归档在前、扩展在后导入。历史未知范围保留 UNKNOWN_PRIOR_EXPOSURE，所有日期均无独立盲样资格。
 
-每工作区只冻结一次。修改已冻结协议时，新建工作区并为 init 增加 `--parent-protocol <旧工作区>/frozen/<完整协议摘要>/protocol.json`。保留旧工作区。输入切片按注册的逐日偏移读取，`inputs/<标的>/calendar.json` 记录可见性、理论端点与排除项。小时开盘加一小时是回顾可见假设，实际采集时钟见 pages.json。UTC 00 时决策，01 时进入，24 小时后的退出须严格早于探索上限。评价段 [2024-12-02, 2026-12-02) 始终封存。工作台不计算特征、收益、统计量，也不产生交易或正式回测事实。
+每工作区只冻结一次。修改已冻结协议时，新建工作区并为 init 增加 `--parent-protocol <旧工作区>/frozen/<完整协议摘要>/protocol.json`。保留旧工作区。输入切片按注册的逐日偏移读取，`inputs/<标的>/calendar.json` 记录可见性、理论端点与排除项。小时开盘加一小时是回顾可见假设，实际采集时钟见 pages.json。UTC 00 时决策，01 时进入，24 小时后的退出须严格早于探索上限。评价段 [2024-12-02, 2026-12-02) 始终封存。工作台不从 OHLC 生成特征、收益或效用差，也不产生交易或正式回测事实。
 
-stdout 每次返回一个 JSON，失败原因同时写入 stderr。退出码 0 表示成功，1 表示输入或文件错误，2 表示命令用法错误。保留 corpusId、registrationSha256、workspaceId、protocolId 与最后的 evidenceHeadSha256 到独立可信位置。验真覆盖已登记的本地快照、成员、顺序、切片范围和回执，未冻结的草稿仍可编辑。外部原件复核请向全新目录再次注册。目录锁或 pending 残留会阻止继续发布，先保存现场并核查写者状态，勿删除记录或覆盖重试。整体替换需依靠外部可信摘要识别。
+stdout 每次返回一个 JSON，错误详情写入 stderr。退出码 0 表示操作成功，1 表示输入、身份、冲突或文件错误，2 表示命令用法错误，3 表示缺证，4 表示方法不适用。3 和 4 均有可验证的结果。保留 corpusId、registrationSha256、workspaceId、protocolId 与最后的 evidenceHeadSha256 到独立可信位置。验真覆盖已登记的本地快照、成员、顺序、切片范围和回执。目录锁或 pending 残留会阻止继续发布，先保存现场并核查写者状态，勿删除记录或覆盖重试。整体替换需依靠外部可信摘要识别。
+
+### 合成演练
+
+复用上述注册和两份暴露原件，分别运行三个全新的工作区。以下 PowerShell 7.4 示例检查每次退出码。每个工作区的请求、样本和结果位于 runs 下，处置位于 dispositions/final。合成数据只使用独立虚拟序列。两个序列为固定倍数关系，不能作为独立市场。
+
+```powershell
+function Invoke-ResearchExample([int]$ExpectedCode, [string[]]$Arguments) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    python -m nq_research workbench @Arguments
+    if ($LASTEXITCODE -ne $ExpectedCode) { throw "unexpected exit $LASTEXITCODE" }
+}
+$codes = @{iid=0; constant=3; overlap=4}
+foreach ($case in 'iid','constant','overlap') {
+    $exampleWs = "$lab/example-$case"
+    Invoke-ResearchExample 0 @('workspace','init','--workspace',$exampleWs,'--registration',"$lab/registry/registration.json",'--exposure',"$archive/exposure-register.json",'--exposure',"$history/exposure-register.json")
+    Invoke-ResearchExample 0 @('protocol','prepare','--workspace',$exampleWs,'--example',$case)
+    Invoke-ResearchExample 0 @('protocol','freeze','--workspace',$exampleWs)
+    Invoke-ResearchExample 0 @('design','requirements','--workspace',$exampleWs)
+    Invoke-ResearchExample $codes[$case] @('design','feasibility','--workspace',$exampleWs,'--example',$case)
+    Invoke-ResearchExample 0 @('disposition','record','--workspace',$exampleWs,'--decision','CLOSE_SYNTHETIC')
+    Invoke-ResearchExample 0 @('evidence','verify','--workspace',$exampleWs,'--recompute')
+}
+```
+
+### 外部日对输入
+
+仅适用于另行获准、已冻结新模板且事前容量足够的研究。先完成每个协议标的的允许切片，再使用独立本地目录中的两个文件。旧版未声明 study 的冻结工作区继续支持普通验真，不能追加统计操作。不要为已关闭的研究重建逐日样本。
+
+- `pairs.csv` 为 UTF-8、LF、末尾换行，表头固定为 `date,seriesId,centeredDifferenceBp,state`。按连续 UTC 日期和协议序列顺序排列。每标的每天一条等权配对差，单位 bp/day，成本已计入，固定小数格式。每列全窗去均值后，残差均值绝对值不得大于该列最大绝对值乘 1e-12。未分组的 state 填 ALL。
+- `source.json` 为 `research-paired-sample.v1`，字段和取值由 `nq_research.workbench.samples.manifest(p, slices, csv_sha, upstream)` 定义。p 为冻结协议原对象。slices 以标的为键，每项为 bars.csv 和 calendar.json 两个文件名到文件 SHA-256 的映射。csv_sha 和 upstream 分别为 pairs.csv 与上游生成证据的完整小写 SHA-256。上游原件由提供者保管，摘要引用无法自行证明生成过程。文件总计最多 4 MiB，清单最多 2 MiB。
+- 清单绑定 protocolId、sourceKind、generator、generatorVersion、primaryEndpoint、unit、seriesIds、legs、weighting、centering、firstDate、lastDate、sampleDays、rows、horizonHours、strideHours、entryHourUTC、lastLabelAvailableAt、calendarSha256、csvSha256、corpusId、slices、upstreamEvidenceSha256。calendarSha256 取日期字符串数组的紧凑 UTF-8 JSON 哈希。范围须等于探索日历的允许项。确有共同缺日时可通过 missing 参数提供排序去重的日期清单，写入 missingDates 并据实扣除。核对后直接记缺证，绝不压缩后估计。未声明的缺日与文件不符按输入错误拒绝。
+- 运行 `nq-research workbench design feasibility --workspace <工作区> --sample-manifest <目录>/source.json`。与 --example 互斥。来源、日期、标签上限与切片身份先于 CSV 核验。成功导入后保存原字节副本。
+- 使用 `nq-research workbench disposition record --workspace <工作区> --decision <裁决>`。缺证选 CLOSE_INSUFFICIENT，不适用选 CLOSE_NOT_APPLICABLE，FEASIBLE 仅可 SUBMIT_FOR_REVIEW。处置只做本地登记，终态只读，不授予策略、评价或交易权限。普通验真只核对引用和字节。--recompute 仅对运行时和实现指纹一致的冻结合成输入重算，不改文件和预算。真实来源返回 REPLAY_UNAVAILABLE。
+
+### 统计解释
+
+`DAILY_PAIRED_CAPACITY_V1` 按家族最大比较数 Bonferroni 等分单侧 alpha。事前计算使用假设尺度和设计效应，观察模式使用样本标准差与冻结下限的较大者，各序列独立计算。只对所需有效日数和所需日历日数依次取上整。MDE 差额与含最低效应的水平分别保存。
+
+样本方差采用 n−1 分母，Bartlett HAC-7、HAC-28 采用样本方差对角项和分母 n 的滞后项。周聚类按 UTC 周一分组并保留短周。取四种方差最大值，不推断任意长期依赖已消除。主样本至少 60 日、两周，分组至少两日、两周，组内中心化保留原日历位置。占用投影向下取整，逐周留出只诊断覆盖敏感性。投影不能保证未来覆盖。
+
+非循环移动块按 7、28 日顺序各 5000 次，至少需 140 日。NumPy PCG64 共用日期索引，每批至多 64 次，线性分位数。输出中心化均值误差范围及正态误差包络。原均值和经济置信区间均不可用。FEASIBLE 仅说明声明条件下的统计容量。局部 Decimal 精度 40、HALF_EVEN，NormalDist 与 float64 负责分布及重抽样。相同运行时逐字节复核，跨环境人工对比连续量绝对与相对容差各 1e-10，整数、身份与裁决须完全相同。
+
+## 其他研究工具
 - `src/nq_research/cli.py`：组合上述模块的命令入口；当前没有独立 backtest 实现包。
 - `datasets/`：研究数据资产说明，不是 Python `dataset` package。
 - `tests/`

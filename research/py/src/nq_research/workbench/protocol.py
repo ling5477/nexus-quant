@@ -7,15 +7,15 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from .corpus import HOUR, SYMBOLS, instant, millis
-from .evidence import Document, check_hash, require
+from .evidence import Document, canonical, check_hash, require
 
 SEALED_FROM = "2024-12-02"
 SEALED_TO = "2026-12-02"
 TEMPLATE = "daily-paired"
 
 
-def template(corpus_id: str, exposure_id: str, parent: str | None) -> Document:
-    return dict(
+def template(corpus_id: str, exposure_id: str, parent: str | None, *, statistical: bool = False) -> Document:
+    draft: Document = dict(
         schemaVersion="research-protocol.v1",
         template=TEMPLATE,
         corpusId=corpus_id,
@@ -53,6 +53,61 @@ def template(corpus_id: str, exposure_id: str, parent: str | None) -> Document:
         seed=None,
         runtime={"python": ">=3.11", "numpy": "2.3.5"},
     )
+    if statistical:
+        draft["study"] = dict(
+            availableCalendarPairs=729,
+            dependenceDays=28,
+            states=["ALL"],
+            parameterVariants=["primary"],
+            generator="external.paired",
+            generatorVersion="1",
+            legs=["candidate", "reference"],
+            coverage={"minimumWeeks": 0, "stateDays": 0, "stateWeeks": 0, "stateEffectiveDays": 0},
+        )
+    return draft
+
+
+def validate_study(draft: Document) -> None:
+    study = draft["study"]
+    defaults = template("", "", None, statistical=True)["study"]
+    require(isinstance(study, dict) and set(study) == set(defaults), "STUDY_FIELDS")
+    for key, limit in (("availableCalendarPairs", 729), ("dependenceDays", 4096)):
+        require(type(study[key]) is int and 1 <= study[key] <= limit, "STUDY_RANGE")
+    cov = study["coverage"]
+    require(
+        isinstance(cov, dict)
+        and set(cov) == set(defaults["coverage"])
+        and all(type(v) is int and 0 <= v <= 4096 for v in cov.values()),
+        "COVERAGE_FIELDS",
+    )
+    for key in ("parameterVariants", "states", "legs"):
+        entries = study[key]
+        require(
+            isinstance(entries, list) and 1 <= len(entries) <= 2 and len(set(entries)) == len(entries), "STUDY_FIELDS"
+        )
+    require(
+        len(study["legs"]) == 2
+        and len(study["parameterVariants"]) == 1
+        and (study["states"] == ["ALL"] or len(study["states"]) == 2 and "ALL" not in study["states"]),
+        "STUDY_FIELDS",
+    )
+    for token in [
+        study["generator"],
+        study["generatorVersion"],
+        *study["states"],
+        *study["legs"],
+        *study["parameterVariants"],
+    ]:
+        require(
+            isinstance(token, str)
+            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}(?:\.[A-Za-z0-9_-]+)?", token)
+            and len(token) <= 64
+            and not token.lower().endswith((".py", ".exe", ".sh", ".pkl", ".pickle")),
+            "STUDY_TOKEN",
+        )
+    require(
+        draft["budget"]["comparisons"] >= len(draft["symbols"]) and draft["budget"]["maxAttempts"] == 1, "FAMILY_BUDGET"
+    )
 
 
 def _number(value: str) -> Decimal:
@@ -73,10 +128,20 @@ def _date(value: str) -> date:
 
 
 def validate(draft: Document, reg: Document, exposure_id: str, parent: str | None) -> None:
-    blank = template(reg["corpusId"], exposure_id, parent)
+    if draft.get("sourceKind") == "SYNTHETIC_ONLY":
+        from .examples import example_protocol
+
+        expected = example_protocol(reg["corpusId"], exposure_id, parent, draft["example"])
+        require(canonical(expected) == canonical(draft), "EXAMPLE_PROTOCOL")
+        return
+    blank = template(reg["corpusId"], exposure_id, parent, statistical="study" in draft)
     require(set(draft) == set(blank), "PROTOCOL_FIELDS")
     for key, default in blank.items():
-        if key in ("costAssumptions", "design", "budget"):
+        if key == "study":
+            continue
+        if key == "symbols" and "study" in draft:
+            require(draft[key] in ([SYMBOLS[0]], [SYMBOLS[1]], list(SYMBOLS)), "SERIES_IDS")
+        elif key in ("costAssumptions", "design", "budget"):
             require(isinstance(draft[key], dict) and draft[key].keys() == default.keys(), "PROTOCOL_FIELDS")
         elif key not in (
             "hypothesis",
@@ -123,6 +188,8 @@ def validate(draft: Document, reg: Document, exposure_id: str, parent: str | Non
     require(first <= start < end <= lower < upper <= last and end <= _date(SEALED_FROM), "SEALED_WINDOW")
     warmup = draft["warmupDays"]
     require(type(warmup) is int and 0 <= warmup < (end - start).days - 2, "WARMUP_RANGE")
+    if "study" in draft:
+        validate_study(draft)
 
 
 def check_endpoints(calendar: list[Document], end_ms: int) -> None:
@@ -136,6 +203,7 @@ def slice_plan(draft: Document, symbol: str, index: Document) -> tuple[list[Docu
     require(symbol in SYMBOLS, "SYMBOL")
     start, end = map(_date, draft["exploration"])
     require(end <= _date(SEALED_FROM) and end <= _date(draft["evaluation"][0]), "SEALED_WINDOW")
+    require(draft["sourceKind"] == "OFFLINE_CORPUS" and symbol in draft["symbols"], "SOURCE_KIND")
     start_ms, end_ms = (millis(instant(day.isoformat() + "T00:00:00Z")) for day in (start, end))
     selected = [d for d in index[symbol] if start_ms <= d["startMs"] < end_ms]
     require(
