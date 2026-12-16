@@ -17,6 +17,16 @@ import release_source as source
 
 
 class WorkbenchPackagingTest(unittest.TestCase):
+    def test_protocol_commands_match_documented_workbench_arguments(self):
+        from test_installed_workbench import PROTOCOL_PREPARE, PROTOCOL_FREEZE
+        readme = Path(__file__).resolve().parents[3] / "research/py/README.md"
+        commands = [line.split()[4:] for line in readme.read_text(encoding="utf-8").splitlines()
+                    if line.startswith("python -m nq_research workbench protocol ")]
+        self.assertEqual(commands, [
+            [*PROTOCOL_PREPARE, "--workspace", "$ws", "--template", "daily-paired"],
+            [*PROTOCOL_FREEZE, "--workspace", "$ws"],
+        ])
+
     def test_isolated_probe_keeps_architecture_but_not_import_overrides(self):
         from argparse import Namespace
         from test_installed_workbench import Qualification

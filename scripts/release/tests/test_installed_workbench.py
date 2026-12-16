@@ -22,6 +22,9 @@ SLICES = {
     "ETH-USDT": "c415ef0b97cbd981fba2e84aebf95ac91e2c4bad0aaa3e0e04f1f5e3813168c9",
 }
 REFERENCE = "ed01d9e90778dfcdc641bb0dd11351146805b66457b015c46e3b012e9986fc1f"
+# 日历校验与合成案例共用协议操作名，按 CLI 的命令组、动词两段传参。
+PROTOCOL_PREPARE = tuple("protocol_prepare".split("_"))
+PROTOCOL_FREEZE = tuple("protocol_freeze".split("_"))
 CASES = {"iid": ("FEASIBLE", 0), "constant": ("INSUFFICIENT_EVIDENCE", 3),
          "overlap": ("METHOD_NOT_APPLICABLE", 4)}
 LEGACY = """symbol,interval,open_time,close_time,open,high,low,close,volume
@@ -331,7 +334,7 @@ class Qualification:
     def slices(self):
         ws = self.root/"data-validation-workspace"
         self.init(ws)
-        self.wb("protocol", "prepare", "--workspace", ws, "--template", "daily-paired")
+        self.wb(*PROTOCOL_PREPARE, "--workspace", ws, "--template", "daily-paired")
         path = ws/"draft.json"
         draft = doc(path)
         draft.update(hypothesis="Calendar integrity only", primaryEndpoint="No economic labels",
@@ -342,11 +345,11 @@ class Qualification:
                                  assumedDesignEffect="1", alpha="0.05", power="0.9"),
                      budget=dict(familyId="calendar-only", comparisons=2, maxAttempts=1))
         path.write_bytes(canonical(draft))
-        bad = self.wb("protocol", "freeze", "--workspace", ws, code=1, trace=True)
+        bad = self.wb(*PROTOCOL_FREEZE, "--workspace", ws, code=1, trace=True)
         check(bad["reasonCodes"] == ["SEALED_WINDOW"] and not list((ws/"frozen").iterdir()), "WINDOW")
         draft["exploration"][1] = "2024-12-02"
         path.write_bytes(canonical(draft))
-        self.wb("protocol", "freeze", "--workspace", ws, trace=True)
+        self.wb(*PROTOCOL_FREEZE, "--workspace", ws, trace=True)
         self.receipt["slices"] = {}
         for symbol, expected in SLICES.items():
             allowed = self.args.corpus/"normalized"/(symbol+".csv")
@@ -376,8 +379,8 @@ class Qualification:
         self.init(ws)
         def invoke(group, action, *args, code=0, root=ws):
             return self.wb(group, action, "--workspace", root, *args, trace=True, code=code)
-        invoke("protocol", "prepare", "--example", case)
-        pid = invoke("protocol", "freeze")["result"]["protocolId"]
+        invoke(*PROTOCOL_PREPARE, "--example", case)
+        pid = invoke(*PROTOCOL_FREEZE)["result"]["protocolId"]
         p = doc(ws/"draft.json")
         check(p == doc(old/"draft.json") and sha(canonical(p)) == pid and p["seed"] == 20261209
               and p["symbols"] == ["SYN_A", "SYN_B"] and p["sourceKind"] == "SYNTHETIC_ONLY", "PROTOCOL")
