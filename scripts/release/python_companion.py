@@ -2,7 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import base64
+import csv
 import email
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -23,6 +28,54 @@ POLICY = "release/python-companion-source-manifest.json"
 IDENTITY = ".python-companion-source.json"
 LOCK = "release/python-companion-dependencies.json"
 MAX_ASSET = 96 * 1024 * 1024
+SRC = "research/py/src/"
+CONTRACTS = {"frozenExport": "frozen-research-export.v1", "artifact": "python-factor-research-artifact.v1",
+             "implementation": "factor-research-1.0.0", "factorVersion": "1.0.0",
+             "method": "PURGED_CHRONOLOGICAL_PEARSON_MOVING_BLOCK_V1"}
+WORKBENCH = {
+    "corpusRegistration": "research-corpus-registration.v1",
+    "workspace": "research-workspace.v1",
+    "exposureRegister": "research-exposure.v1",
+    "researchProtocol": "research-protocol.v1",
+    "pairedSample": "research-paired-sample.v1",
+    "statisticalMethod": "DAILY_PAIRED_CAPACITY_V1",
+    "researchDisposition": "research-disposition.v1",
+    "evidence": "research-evidence.v1",
+    "cliResponse": "workbench-response.v1",
+}
+
+
+def workbench_contracts(files: dict[str, bytes]) -> dict:
+    # 读取实际构造函数的字段，不导入投影代码。生产者与验真方同时绑定。
+    bindings = {
+        "corpus": {"register": "corpusRegistration"},
+        "workspace": {"initialize": "workspace", "exposure_chain": "exposureRegister",
+                      "_disposition": "researchDisposition"},
+        "protocol": {"template": "researchProtocol"},
+        "samples": {"manifest": "pairedSample"},
+        "evidence": {"receipt": "evidence", "verify_receipt": "evidence"},
+        "cli": {"main": "cliResponse"},
+        "design": {},
+    }
+    result = {}
+    for module, fields in bindings.items():
+        tree = ast.parse(files.get(SRC + f"nq_research/workbench/{module}.py", b""))
+        constants = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
+                     and isinstance(n.value, ast.Constant) for t in n.targets if isinstance(t, ast.Name)}
+        if module == "design" and constants.get("METHOD") != WORKBENCH["statisticalMethod"]:
+            raise ValueError("WORKBENCH_CONTRACT_MISMATCH: METHOD")
+        for function, key in fields.items():
+            for arg, contract in [("schemaVersion", key)] + (
+                    [("statisticalMethod", "statisticalMethod")] if module == "protocol" else []):
+                nodes = [n.value for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == function
+                         for n in ast.walk(f) if isinstance(n, ast.keyword) and n.arg == arg]
+                values = [constants.get(n.id) if isinstance(n, ast.Name) else getattr(n, "value", None) for n in nodes]
+                if values != [WORKBENCH[contract]]:
+                    raise ValueError("WORKBENCH_CONTRACT_MISMATCH: " + contract)
+                result[contract] = values[0]
+    if result != WORKBENCH:
+        raise ValueError("WORKBENCH_CONTRACT_INCOMPLETE")
+    return result
 
 
 def read_json(raw: bytes) -> dict:
@@ -107,20 +160,81 @@ def verify(repo: Path, commit: str, output: Path) -> dict:
     return expected
 
 
+def archive_files(archive: zipfile.ZipFile) -> list[str]:
+    members = archive.infolist()
+    if len(members) > 10000 or sum(i.file_size for i in members) > MAX_ASSET:
+        raise ValueError("ARCHIVE_LIMIT")
+    for member in members:
+        if (member.orig_filename != member.filename or member.file_size > source.MAX_FILE
+                or member.flag_bits & 1 or member.external_attr & 0x400):
+            raise ValueError("UNSAFE_ARCHIVE_MEMBER")
+        kind = stat.S_IFMT(member.external_attr >> 16)
+        if kind not in ((0, stat.S_IFDIR) if member.is_dir() else (0, stat.S_IFREG)):
+            raise ValueError("SPECIAL_WHEEL_MEMBER")
+    names = [i.filename for i in members if not i.is_dir()]
+    source.check_names([i.filename.removesuffix("/") for i in members], allow_parent=True)
+    source.check_names(names)
+    return names
+
+
 def wheel_metadata(path: Path) -> email.message.Message:
     with zipfile.ZipFile(path) as archive:
-        members = archive.infolist()
-        names = [i.filename for i in members if not i.is_dir()]
-        source.check_names([i.filename.rstrip("/") for i in members], allow_parent=True)
-        source.check_names(names)
-        for member in members:
-            kind = stat.S_IFMT(member.external_attr >> 16)
-            if kind not in ((0, stat.S_IFDIR) if member.is_dir() else (0, stat.S_IFREG)):
-                raise ValueError("SPECIAL_WHEEL_MEMBER")
+        names = archive_files(archive)
         metadata = [n for n in names if n.endswith(".dist-info/METADATA")]
-        if len(metadata) != 1 or len(members) > 10000 or sum(i.file_size for i in members) > MAX_ASSET:
+        if len(metadata) != 1:
             raise ValueError("INVALID_WHEEL_METADATA")
         return email.message_from_bytes(archive.read(metadata[0]))
+
+
+def verify_wheel(path: Path, files: dict[str, bytes], lock: dict) -> dict:
+    project = tomllib.loads(files["research/py/pyproject.toml"].decode())["project"]
+    version = project["version"]
+    root = f"nexus_quant_research-{version}.dist-info/"
+    if path.name != f"nexus_quant_research-{version}-py3-none-any.whl":
+        raise ValueError("BUILT_WHEEL_IDENTITY_MISMATCH")
+    expected = {p[len(SRC):]: data for p, data in files.items() if p.startswith(SRC)}
+    if not expected or any(not re.fullmatch(r"nq_research/(?:\w+/)*\w+\.py", p)
+                           or source.forbidden(p, set()) or Path(p).name.startswith("test_") for p in expected):
+        raise ValueError("NON_PRODUCTION_SOURCE")
+    extra = {root + n for n in ("METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD")}
+    with zipfile.ZipFile(path) as archive:
+        names = archive_files(archive)
+        if set(names) != set(expected) | extra or len(names) != len(archive.infolist()):
+            raise ValueError("WHEEL_FILE_SET_MISMATCH")
+        content = {name: archive.read(name) for name in names}
+    for name, data in expected.items():
+        if content[name] != data:
+            raise ValueError("WHEEL_CONTENT_MISMATCH: " + name)
+    if any(re.search(rb"(?i)(?:\b[a-z]:[\\/]|/(?:home|users|tmp)/)", data) for data in content.values()):
+        raise ValueError("ABSOLUTE_WHEEL_PATH")
+    if (project["scripts"] != {"nq-research": "nq_research.cli:main"}
+            or content[root+"entry_points.txt"] != b"[console_scripts]\nnq-research = nq_research.cli:main\n"
+            or content[root+"top_level.txt"] != b"nq_research\n"):
+        raise ValueError("WHEEL_ENTRY_POINT_MISMATCH")
+    meta, sep, description = content[root+"METADATA"].replace(b"\r\n", b"\n").partition(b"\n\n")
+    info = email.message_from_bytes(meta + sep)
+    deps = [f'{r["name"]}=={r["version"]}' for r in lock["runtime"]]
+    dev = [f'{spec}; extra == "dev"' for spec in project["optional-dependencies"]["dev"]]
+    if (info.defects or set(info.keys()) != {"Metadata-Version", "Name", "Version", "Summary", "Requires-Python",
+                                            "Description-Content-Type", "Requires-Dist", "Provides-Extra"}
+            or info.get_all("Metadata-Version") != ["2.4"] or info.get_all("Provides-Extra") != ["dev"]
+            or info.get_all("Summary") != [project["description"]]
+            or info.get_all("Description-Content-Type") != ["text/markdown"]
+            or info.get_all("Name") != ["nexus-quant-research"] or info.get_all("Version") != [version]
+            or info.get_all("Requires-Python") != [project["requires-python"]]
+            or info.get_all("Requires-Dist") != deps + dev or project["dependencies"] != deps
+            or description != files["research/py/README.md"].replace(b"\r\n", b"\n")
+            or content[root+"WHEEL"] != (f'Wheel-Version: 1.0\nGenerator: setuptools ({lock["buildTools"]["setuptools"]})\n'
+                                         'Root-Is-Purelib: true\nTag: py3-none-any\n\n').encode()):
+        raise ValueError("BUILT_WHEEL_IDENTITY_MISMATCH")
+    # RECORD 本身没有摘要。逐项核对，避免安装清单引用 Wheel 外部文件。
+    record = root + "RECORD"
+    rows = list(csv.reader(io.StringIO(content[record].decode()), strict=True))
+    wanted = [[name, "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode().rstrip("="),
+               str(len(data))] for name, data in content.items() if name != record]
+    if sorted(rows) != sorted(wanted + [[record, "", ""]]):
+        raise ValueError("WHEEL_RECORD_MISMATCH")
+    return {name: source.sha(data) for name, data in expected.items()}
 
 
 def dependencies(lock: dict, wheelhouse: Path) -> list[dict]:
@@ -150,6 +264,8 @@ def dependencies(lock: dict, wheelhouse: Path) -> list[dict]:
 
 def build(repo: Path, commit: str, exported: Path, wheelhouse: Path, output: Path) -> dict:
     metadata = verify(repo, commit, exported)
+    _, files = plan(repo, commit)
+    contracts = workbench_contracts(files)
     # 构建控制器也绑定源码提交，不能用未提交的脚本制造正式来源声明。
     for name in ("python_companion.py", "release_source.py"):
         if Path(__file__).with_name(name).read_bytes() != (exported / "scripts/release" / name).read_bytes():
@@ -186,10 +302,7 @@ def build(repo: Path, commit: str, exported: Path, wheelhouse: Path, output: Pat
     if len(wheels) != 1:
         raise ValueError("UNEXPECTED_WHEEL_COUNT")
     own = wheels[0]
-    info = wheel_metadata(own)
-    if (info["Name"] != "nexus-quant-research" or info["Version"] != metadata["companionVersion"]
-            or info.get_all("Requires-Dist", []).count("numpy==2.3.5") != 1):
-        raise ValueError("BUILT_WHEEL_IDENTITY_MISMATCH")
+    verify_wheel(own, files, lock)
     for record in runtime:
         shutil.copyfile(wheelhouse / record["filename"], dest_wheels / record["filename"])
     requirements = [f'nexus-quant-research=={metadata["companionVersion"]} --hash=sha256:{source.sha(own.read_bytes())}']
@@ -202,16 +315,13 @@ def build(repo: Path, commit: str, exported: Path, wheelhouse: Path, output: Pat
     shutil.copyfile(exported / IDENTITY, payload / "source.json")
     # 原始投影随资产保留，用户不需要 checkout 开发分支或联网解析构建依赖。
     shutil.copytree(exported, payload / "source")
-    mappings = {"frozenExport": "frozen-research-export.v1", "artifact": "python-factor-research-artifact.v1",
-                "implementation": "factor-research-1.0.0", "factorVersion": "1.0.0",
-                "method": "PURGED_CHRONOLOGICAL_PEARSON_MOVING_BLOCK_V1"}
     inventory = [{"path": p.relative_to(payload).as_posix(), "sha256": source.sha(p.read_bytes()), "bytes": p.stat().st_size}
                  for p in sorted(payload.rglob("*")) if p.is_file()]
     manifest = {"schemaVersion": 1, "productVersion": metadata["productVersion"], "companionVersion": metadata["companionVersion"],
                 "sourceCommit": commit, "sourceTree": metadata["sourceTree"], "sourceHash": metadata["sourceHash"],
                 "sourceManifestSha256": metadata["manifestSha256"], "pythonArtifactSha256": source.sha(own.read_bytes()),
                 "pythonArtifact": own.name, "dependencyManifestSha256": source.sha((exported / LOCK).read_bytes()),
-                "target": lock["target"], "contracts": mappings, "files": inventory,
+                "target": lock["target"], "contracts": CONTRACTS, "workbenchContracts": contracts, "files": inventory,
                 "provenance": "UNSIGNED_RELEASE_SOURCE_MAPPING", "qualification": "NOT_RUN"}
     (payload / "companion-manifest.json").write_bytes(source.canonical(manifest) + b"\n")
     checksum_lines = [f'{source.sha(p.read_bytes())}  {p.relative_to(payload).as_posix()}'
