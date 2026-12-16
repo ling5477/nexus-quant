@@ -314,9 +314,12 @@ class Qualification:
         collision.mkdir()
         changed = source.read_bytes()+b"\n"
         (collision/source.name).write_bytes(changed)
-        bad = self.wb("corpus", "verify", "--manifest", collision/source.name, "--expect-sha256", sha(changed),
-                      "--out", collision/"rejected", code=1)
-        check(bad["reasonCodes"] == ["VERSION_CONFLICT"], "VERSION_CONFLICT")
+        # 输出在语料目录内时只读保护先行，版本冲突必须使用独立的输出路径验证。
+        for dest, reason in ((collision/"rejected", "READ_ONLY_ARCHIVE"),
+                             (self.root/"rejected-registration", "VERSION_CONFLICT")):
+            bad = self.wb("corpus", "verify", "--manifest", collision/source.name, "--expect-sha256", sha(changed),
+                          "--out", dest, code=1)
+            check(bad["reasonCodes"] == [reason] and not dest.exists(), reason)
         self.receipt["registration"] = result
 
     def init(self, ws):
