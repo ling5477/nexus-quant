@@ -194,7 +194,8 @@ from nq_research.workbench.evidence import implementation_id
 dist = metadata.distribution("nexus-quant-research")
 print(json.dumps(dict(python=platform.python_version(), implementation=platform.python_implementation(),
     windows=list(sys.getwindowsversion()[:3]), workstation=sys.getwindowsversion().product_type,
-    machine=platform.machine(), bits=sys.maxsize.bit_length()+1, numpy=numpy.__version__, numpyFile=numpy.__file__,
+    machine=platform.machine(), abi=sysconfig.get_platform(), bits=sys.maxsize.bit_length()+1,
+    numpy=numpy.__version__, numpyFile=numpy.__file__,
     prefix=sys.prefix, base=sys.base_prefix, site=sysconfig.get_path('purelib'), path=sys.path,
     package=nq_research.__file__, version=dist.version, implementationSha256=implementation_id(),
     tools={k:metadata.version(k) for k in ('pip','setuptools','wheel')},
@@ -209,7 +210,9 @@ class Qualification:
         self.bundle = self.root/"bundle"
         self.logs = self.root/"receipts"
         self.logs.mkdir()
+        # Windows 的 platform.machine() 依赖这两个架构变量，另用解释器平台标签核对实际 ABI。
         self.env = {k: v for k, v in os.environ.items() if k.upper() in {
+            "PROCESSOR_ARCHITECTURE", "PROCESSOR_ARCHITEW6432",
             "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA"}}
         self.env.update(PYTHONNOUSERSITE="1", PYTHONUTF8="1", PIP_CONFIG_FILE=os.devnull,
                         PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
@@ -270,7 +273,8 @@ class Qualification:
               and all(not Path(p).is_relative_to(x) for p in probe["path"] for x in (self.bundle, self.args.repo)),
               "IMPORT_ORIGIN")
         check(probe["python"] == "3.11.9" and probe["implementation"] == "CPython" and probe["machine"] == "AMD64"
-              and probe["bits"] == 64 and probe["windows"][2] >= 22000 and probe["workstation"] == 1
+              and probe["abi"] == "win-amd64" and probe["bits"] == 64
+              and probe["windows"][2] >= 22000 and probe["workstation"] == 1
               and probe["numpy"] == "2.3.5" and probe["tools"] == lock["buildTools"]
               and probe["version"] == identity["companionVersion"]
               and probe["entries"] == [["console_scripts", "nq-research", "nq_research.cli:main"]], "TARGET")

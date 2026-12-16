@@ -17,6 +17,18 @@ import release_source as source
 
 
 class WorkbenchPackagingTest(unittest.TestCase):
+    def test_isolated_probe_keeps_architecture_but_not_import_overrides(self):
+        from argparse import Namespace
+        from test_installed_workbench import Qualification
+        with tempfile.TemporaryDirectory() as root, patch.dict("os.environ", {
+            "SystemRoot": root, "PROCESSOR_ARCHITECTURE": "AMD64", "PYTHONPATH": "forbidden",
+            "PROCESSOR_ARCHITEW6432": "ARM64",
+        }):
+            env = Qualification(Namespace(output=Path(root), commit="0"*40)).env
+            self.assertEqual(env.get("PROCESSOR_ARCHITECTURE"), "AMD64")
+            self.assertEqual(env.get("PROCESSOR_ARCHITEW6432"), "ARM64")
+            self.assertNotIn("PYTHONPATH", env)
+
     def test_real_contracts_are_bound_to_producers_and_verifiers(self):
         repo = Path(__file__).resolve().parents[3]
         paths = json.loads((repo/companion.POLICY).read_bytes())["paths"]
