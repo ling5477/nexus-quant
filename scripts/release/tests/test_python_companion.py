@@ -1,5 +1,7 @@
 """用独立 Git 与 Wheel 样本验证发行信任边界，不重跑因子业务资格。"""
 from pathlib import Path
+import base64
+import hashlib
 import json
 import subprocess
 import sys
@@ -7,10 +9,112 @@ import tempfile
 import tomllib
 import unittest
 import zipfile
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import python_companion as companion
 import release_source as source
+
+
+class WorkbenchPackagingTest(unittest.TestCase):
+    def test_protocol_commands_match_documented_workbench_arguments(self):
+        from test_installed_workbench import PROTOCOL_PREPARE, PROTOCOL_FREEZE
+        readme = Path(__file__).resolve().parents[3] / "research/py/README.md"
+        commands = [line.split()[4:] for line in readme.read_text(encoding="utf-8").splitlines()
+                    if line.startswith("python -m nq_research workbench protocol ")]
+        self.assertEqual(commands, [
+            [*PROTOCOL_PREPARE, "--workspace", "$ws", "--template", "daily-paired"],
+            [*PROTOCOL_FREEZE, "--workspace", "$ws"],
+        ])
+
+    def test_isolated_probe_keeps_architecture_but_not_import_overrides(self):
+        from argparse import Namespace
+        from test_installed_workbench import Qualification
+        with tempfile.TemporaryDirectory() as root, patch.dict("os.environ", {
+            "SystemRoot": root, "PROCESSOR_ARCHITECTURE": "AMD64", "PYTHONPATH": "forbidden",
+            "PROCESSOR_ARCHITEW6432": "ARM64",
+        }):
+            env = Qualification(Namespace(output=Path(root), commit="0"*40)).env
+            self.assertEqual(env.get("PROCESSOR_ARCHITECTURE"), "AMD64")
+            self.assertEqual(env.get("PROCESSOR_ARCHITEW6432"), "ARM64")
+            self.assertNotIn("PYTHONPATH", env)
+
+    def test_real_contracts_are_bound_to_producers_and_verifiers(self):
+        repo = Path(__file__).resolve().parents[3]
+        paths = json.loads((repo/companion.POLICY).read_bytes())["paths"]
+        files = {p: (repo/p).read_bytes() for p in paths if "/workbench/" in p}
+        actual = companion.workbench_contracts(files)
+        self.assertEqual(actual, {
+            "corpusRegistration": "research-corpus-registration.v1", "workspace": "research-workspace.v1",
+            "exposureRegister": "research-exposure.v1", "researchProtocol": "research-protocol.v1",
+            "pairedSample": "research-paired-sample.v1", "statisticalMethod": "DAILY_PAIRED_CAPACITY_V1",
+            "researchDisposition": "research-disposition.v1", "evidence": "research-evidence.v1",
+            "cliResponse": "workbench-response.v1"})
+        self.assertEqual(companion.CONTRACTS, {
+            "frozenExport": "frozen-research-export.v1", "artifact": "python-factor-research-artifact.v1",
+            "implementation": "factor-research-1.0.0", "factorVersion": "1.0.0",
+            "method": "PURGED_CHRONOLOGICAL_PEARSON_MOVING_BLOCK_V1"})
+        for module, token in (("cli", b"workbench-response.v1"), ("design", b"DAILY_PAIRED_CAPACITY_V1"),
+                              ("protocol", b"DAILY_PAIRED_CAPACITY_V1"), ("evidence", b"research-evidence.v1")):
+            key = companion.SRC + "nq_research/workbench/" + module + ".py"
+            for raw in (b"", files[key].replace(token, b"unknown", 1)):
+                with self.subTest(module=module), self.assertRaisesRegex(ValueError, "CONTRACT"):
+                    companion.workbench_contracts({**files, key: raw})
+
+    def test_wheel_matches_exact_production_set_entry_and_record(self):
+        root = "nexus_quant_research-1.2.3.dist-info/"
+        module = "nq_research/workbench/design.py"
+        lock = dict(runtime=[dict(name="numpy", version="2.3.5")], buildTools=dict(setuptools="80.9.0"))
+        code = b'time_pattern = r"\\d\\d:\\d\\d"\n'
+        files = {companion.SRC + module: code, "research/py/README.md": b"doc\n",
+                 "research/py/pyproject.toml": b'[project]\nversion="1.2.3"\nrequires-python=">=3.11"\ndescription="test"\n'
+                 b'dependencies=["numpy==2.3.5"]\n[project.optional-dependencies]\ndev=[]\n'
+                 b'[project.scripts]\nnq-research="nq_research.cli:main"\n'}
+        members = {module: code, root+"top_level.txt": b"nq_research\n",
+                   root+"entry_points.txt": b"[console_scripts]\nnq-research = nq_research.cli:main\n",
+                   root+"WHEEL": b"Wheel-Version: 1.0\nGenerator: setuptools (80.9.0)\nRoot-Is-Purelib: true\nTag: py3-none-any\n\n",
+                   root+"METADATA": b"Metadata-Version: 2.4\nSummary: test\nDescription-Content-Type: text/markdown\n"
+                   b"Provides-Extra: dev\nName: nexus-quant-research\nVersion: 1.2.3\nRequires-Python: >=3.11\n"
+                   b"Requires-Dist: numpy==2.3.5\n\ndoc\n"}
+        record = root+"RECORD"
+        members[record] = ("".join(f"{k},sha256={base64.urlsafe_b64encode(hashlib.sha256(v).digest()).decode().rstrip('=')},{len(v)}\n"
+                                   for k, v in members.items()) + record+",,\n").encode()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"nexus_quant_research-1.2.3-py3-none-any.whl"
+
+            def verify(items):
+                with zipfile.ZipFile(path, "w") as z:
+                    for name, raw in items.items():
+                        z.writestr(name, raw)
+                return companion.verify_wheel(path, files, lock)
+
+            self.assertEqual(verify(members), {module: source.sha(code)})
+            with self.assertRaisesRegex(ValueError, "FILE_SET"):
+                verify({k: v for k, v in members.items() if k != module})
+            for key, data, reason in (
+                (module, code.replace(b"\n", b"\r\n"), "CONTENT"), ("nq_research/tests/test.py", b"", "FILE_SET"),
+                (root+"WHEEL", b"d:\\private", "ABSOLUTE"),
+                ("private.csv", b"", "FILE_SET"), ("nq_research/workbench/extra.py", b"", "FILE_SET"),
+                (module.upper(), b"", "CASE_COLLISION"), (record, b"../bad,,\n", "RECORD"),
+                (root+"entry_points.txt", b"bad", "ENTRY_POINT"), (root+"WHEEL", b"C:/private", "ABSOLUTE"),
+                (root+"METADATA", members[root+"METADATA"].replace(b"2.3.5", b"2.3.6"), "IDENTITY"),
+            ):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
+                    verify({**members, key: data})
+            with patch.object(source, "MAX_FILE", 2), self.assertRaisesRegex(ValueError, "UNSAFE"):
+                verify(members)
+            with zipfile.ZipFile(path, "a") as z, self.assertWarns(UserWarning):
+                z.writestr(module, b"duplicate")
+            with self.assertRaisesRegex(ValueError, "DUPLICATE"):
+                companion.verify_wheel(path, files, lock)
+
+    def test_runtime_comparison_keeps_discrete_fields_exact(self):
+        from test_installed_workbench import compare_results
+        self.assertEqual(len(compare_results({"capacity": {"power": "0.6"}},
+                                             {"capacity": {"power": "0.60000000001"}})), 1)
+        for left, right in ((1, True), (1, 2), ("0.5", "0.51"), ("a", "b"), ([], [0])):
+            with self.assertRaises(ValueError):
+                compare_results({"capacity": left}, {"capacity": right})
 
 
 class CompanionSourceTest(unittest.TestCase):

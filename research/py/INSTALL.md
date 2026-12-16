@@ -7,12 +7,29 @@
 自行从可信渠道预先安装 CPython 3.11 x64。此资产不安装 Python，不修改系统 PATH，不启动服务。创建不继承全局包的独立环境，再从本包离线安装：
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip --isolated install --no-index --no-cache-dir --only-binary=:all: --find-links .\wheelhouse --require-hashes -r .\requirements.lock
-.\.venv\Scripts\python.exe -m pip check
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$env:PYTHONPATH = $null
+if (Test-Path .venv) { throw '请选择全新环境' }
+py -3.11 -I -m venv .venv
+.\.venv\Scripts\python.exe -I -m pip --isolated install --no-index --no-cache-dir --only-binary=:all: --find-links .\wheelhouse --require-hashes -r .\requirements.lock
+.\.venv\Scripts\python.exe -I -m pip check
+.\.venv\Scripts\python.exe -I -c "import sys,nq_research,numpy; print(sys.version,nq_research.__file__,numpy.__version__)"
+.\.venv\Scripts\nq-research.exe workbench --help
+.\.venv\Scripts\python.exe -I -m nq_research workbench --help
 ```
 
 运行依赖固定 NumPy 2.3.5，完整依赖 Wheel 与 hash 随包提供；无需全局 NumPy、包缓存、editable 源码安装或外部包索引。NumPy Wheel 自带其及所包含数值库的许可证，详见该 Wheel 的 dist-info/LICENSE.txt；项目法律说明为本目录 LICENSE、DISCLAIMER.md 与 THIRD_PARTY_NOTICES.md。源码和构建工具版本保存在 source/ 与 dependencies.json，不是运行时需联网安装的内容。
+
+## 离线工作台
+
+从新环境的 Lib/site-packages 导入，两个帮助命令应返回 `workbench-response.v1` 和 `HELP`。如果未注册 Python 启动器，请用可信的 CPython 3.11.9 x64 绝对路径替换 `py -3.11`。请在 PowerShell 7.4 或以上执行。已发行 1.0.7 不含工作台，同版本开发候选须以准确 ZIP 哈希区分。
+
+在解压目录的 `source/research/py/README.md` 查看注册、协议、探索切片、合成演练、处置和验真命令。使用安装环境绝对路径，在包、仓库与语料目录之外新建工作区。归档和两份暴露登记由使用者单独提供。合成示例完成注册后仅使用虚拟序列，退出码 3、4 分别表示证据不足和方法不适用，仍须处置并验真。切勿覆盖已关闭工作区。运行时或计算源码指纹不一致时只做普通验真。
+
+清单的 `contracts` 记录原有因子合同，`workbenchContracts` 记录工作台合同。构建时 `qualification=NOT_RUN`，安装资格需看同一 ZIP 独立验收回执。安装与统计结果均不授予评价段或交易权限。
+
+## Frozen V2 与因子研究
 
 在 NQ 原 research 页选择自己的已冻结 V2 Dataset。支持 OKX SPOT BTC/ETH 1h、721～4320根，导出最多8MiB。目录可选不代表已冻结 V2；未冻结或 V1 输入先沿原研究/回测配置流程显式准备，不由下载自动冻结或补采。
 
