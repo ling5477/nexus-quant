@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-02-STATISTICAL-RESEARCH-DESIGN
+accepted_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-03-OFFLINE-RESEARCH-WORKBENCH-INTEGRATION
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=13567a44dee397d3cf2fb04f2fe8ca5240216f4d
-accepted_batch_acceptance_head=13567a44dee397d3cf2fb04f2fe8ca5240216f4d
-accepted_batch_ci_run=49720708820
-work_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-02-STATISTICAL-RESEARCH-DESIGN
+accepted_batch_implementation_commit=065afcea868efee3b2b312bef88469c2cc566759
+accepted_batch_acceptance_head=065afcea868efee3b2b312bef88469c2cc566759
+accepted_batch_ci_run=49771375814
+work_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-03-OFFLINE-RESEARCH-WORKBENCH-INTEGRATION
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=13567a44dee397d3cf2fb04f2fe8ca5240216f4d
-work_batch_ci_run=49720708820
-next_action=NQ-V108-IMPLEMENTATION-CAPABILITY-03-OFFLINE-RESEARCH-WORKBENCH-INTEGRATION
+work_batch_commit=065afcea868efee3b2b312bef88469c2cc566759
+work_batch_ci_run=49771375814
+next_action=NQ-V108-RELEASE-READINESS
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -31,9 +31,19 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## V108 离线研究工作台集成
+
+**V108_FEATURE_DEVELOPMENT = COMPLETE**。**CAPABILITY-03 = ACCEPTED / CI_GREEN**。实现及验收提交为 `065afcea868efee3b2b312bef88469c2cc566759`。[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/49771375814) 首次尝试在前端任务打包时遇到 Maven Central HTTP 429，重试后第 2 次尝试 9/9 成功。研究测试 120 项通过，17 项因外部证据未随源码分发而跳过。
+
+**Development candidate installation qualification = PASS**。Qualified target = Windows 11 amd64 / CPython 3.11.9，NumPy 2.3.5。独立安装回执仅绑定原开发候选 `683a99fef6676a3a40fc541bb3ed42a596f4eb61` 的内部 1.0.7 包。80 条命令符合预期，覆盖封存拒绝、三种合成裁决、同环境复算和旧入口。跨运行时数值一致，严格历史复算仍为 `REPLAY_UNAVAILABLE`。
+
+[原候选 CI](https://github.com/ling5477/nexus-quant/actions/runs/49769819963) 将验收驱动的协议冻结动词识别为历史阶段用语。修正提交统一了协议命令并补充文档参数回归。49 项源码投影与原候选一致，35 个生产文件与原 Wheel 和安装目录逐字节一致。[离线安装说明](../../research/py/INSTALL.md)
+
+Official release = v1.0.7，Schema V58。Target release = v1.0.8。**Official v1.0.8 artifact qualification = NOT_RUN**。正式资产尚未构建。放量反转与日频风险预算研究均已关闭，评价段继续封存。下一项为 `NQ-V108-RELEASE-READINESS`，状态 `NOT_STARTED`。
+
 ## V108 统计研究设计
 
-**CAPABILITY-02 = ACCEPTED / CI_GREEN**。实现提交和验收提交均为 `13567a44dee397d3cf2fb04f2fe8ca5240216f4d`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/49720708820) 第 1 次尝试 9/9 成功。下一项为 `NQ-V108-IMPLEMENTATION-CAPABILITY-03-OFFLINE-RESEARCH-WORKBENCH-INTEGRATION`，状态 `NOT_STARTED`。正式版本仍为 v1.0.7 / V58，目标版本为 v1.0.8。
+**CAPABILITY-02 = ACCEPTED / CI_GREEN**。实现提交和验收提交均为 `13567a44dee397d3cf2fb04f2fe8ca5240216f4d`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/49720708820) 第 1 次尝试 9/9 成功。
 
 **本地实施验证。** Python Workbench 的 `DAILY_PAIRED_CAPACITY_V1` 支持事前样本量、功效与最小可检测效应计算，以及中心化日对的时间依赖、覆盖投影、联合移动块重抽和本地处置。[命令与统计解释](../../research/py/README.md#统计解释)
 
@@ -45,7 +55,7 @@ nq-current-authority:end -->
 
 计算实现指纹为 `6c2a57b4024899b3d518b2dbaf504ac6723aac086d69b3d49cc8d910559de1f0`。修正取整边界和极端输入后，隔离复验的三组稳定结果与原结果逐字节一致。外部样本导入仅以人工统计向量和合成语料验证。FEASIBLE 只表示给定假设下的检验容量。中心化误差范围无法给出原经济均值或其置信区间。
 
-原风险预算兼容性仅为 `SUMMARY_ONLY`，逐日复算 `UNAVAILABLE`，经济方向 `NOT_DISCLOSED`。评价窗仍封存，无新增真实研究标签或正式回测。目标 Windows CPython 3.11.9 Wheel 安装资格尚未验证。
+原风险预算兼容性仅为 `SUMMARY_ONLY`，逐日复算 `UNAVAILABLE`，经济方向 `NOT_DISCLOSED`。评价窗仍封存，无新增真实研究标签或正式回测。
 
 ## V108 离线语料与研究工作区
 
@@ -64,7 +74,7 @@ CAPABILITY-01 在 Python Research Companion 源码中提供离线语料注册、
 
 [原实现 CI](https://github.com/ling5477/nexus-quant/actions/runs/49464834464) 有两项失败。治理检查发现两个阶段用语，Flyway 准备依赖时遭遇 Maven Central HTTP 429。修正候选按质量标签继承暴露，并明确协议未冻结时的拒绝原因。独立目录复验沿用原注册，暴露摘要、协议、两份探索切片和日历均与原件一致。
 
-`BYTE_AND_REFERENCE_CLOSURE` 只验证文件字节、顺序、引用与访问范围，不证明科学有效性或独立市场证据。未计算新收益、生成策略或运行正式回测。Windows CPython 3.11.9 Wheel 安装资格尚未验证。
+`BYTE_AND_REFERENCE_CLOSURE` 只验证文件字节、顺序、引用与访问范围，不证明科学有效性或独立市场证据。未计算新收益、生成策略或运行正式回测。
 
 ## V108 日频风险预算研究收口
 
