@@ -425,7 +425,10 @@ class Qualification:
         folder = self.root/"legacy-regression"
         folder.mkdir()
         csv_path = folder/"legacy.csv"
-        csv_path.write_bytes(LEGACY.encode())
+        # 历史 Windows 向量按 CRLF 原始字节计算身份，LF 向量另行断言，禁止归一化产品输入。
+        csv_path.write_bytes(LEGACY.replace("\n", "\r\n").encode())
+        lf_path = folder/"legacy-lf.csv"
+        lf_path.write_bytes(LEGACY.encode())
         fixtures = self.bundle/"source/research/py/fixtures"
         golden = doc(fixtures/"java-factor-artifact.json")
         frozen = fixtures/"java-frozen-v2.json"
@@ -440,7 +443,13 @@ class Qualification:
             check(b"usage: nq-research" in self.run(entry), "HELP")
             args = [*entry, "--bars-csv", csv_path, "--created-at", "2026-10-30T23:59:59Z"]
             base = json.loads(self.run(args))
-            check(base["experiment_id"] == "exp_23369c4c682de7b5" and base["bar_count"] == 2, "CSV_BASE")
+            check(base["dataset_id"] == "ds_29b8b324a9fdc1a5" and base["experiment_id"] == "exp_23369c4c682de7b5"
+                  and base["dataset_manifest"]["checksum"] == sha(csv_path.read_bytes())
+                  and base["bar_count"] == 2, "CSV_BASE")
+            lf = json.loads(self.run([*entry, "--bars-csv", lf_path, "--created-at", args[-1]]))
+            check(lf["dataset_id"] == "ds_84ef3819c43222cf" and lf["experiment_id"] == "exp_59ec9bb5327a4e3b"
+                  and lf["dataset_manifest"]["checksum"] == sha(lf_path.read_bytes())
+                  and lf["evaluation"] == base["evaluation"], "CSV_LF")
             options = [*args, "--notes", "workbench", "--parameter", "size=3"]
             value = json.loads(self.run(options))
             meta = value["experiment_metadata"]
