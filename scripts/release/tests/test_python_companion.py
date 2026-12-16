@@ -43,11 +43,12 @@ class WorkbenchPackagingTest(unittest.TestCase):
         root = "nexus_quant_research-1.2.3.dist-info/"
         module = "nq_research/workbench/design.py"
         lock = dict(runtime=[dict(name="numpy", version="2.3.5")], buildTools=dict(setuptools="80.9.0"))
-        files = {companion.SRC + module: b"x=1\n", "research/py/README.md": b"doc\n",
+        code = b'time_pattern = r"\\d\\d:\\d\\d"\n'
+        files = {companion.SRC + module: code, "research/py/README.md": b"doc\n",
                  "research/py/pyproject.toml": b'[project]\nversion="1.2.3"\nrequires-python=">=3.11"\ndescription="test"\n'
                  b'dependencies=["numpy==2.3.5"]\n[project.optional-dependencies]\ndev=[]\n'
                  b'[project.scripts]\nnq-research="nq_research.cli:main"\n'}
-        members = {module: b"x=1\n", root+"top_level.txt": b"nq_research\n",
+        members = {module: code, root+"top_level.txt": b"nq_research\n",
                    root+"entry_points.txt": b"[console_scripts]\nnq-research = nq_research.cli:main\n",
                    root+"WHEEL": b"Wheel-Version: 1.0\nGenerator: setuptools (80.9.0)\nRoot-Is-Purelib: true\nTag: py3-none-any\n\n",
                    root+"METADATA": b"Metadata-Version: 2.4\nSummary: test\nDescription-Content-Type: text/markdown\n"
@@ -65,11 +66,12 @@ class WorkbenchPackagingTest(unittest.TestCase):
                         z.writestr(name, raw)
                 return companion.verify_wheel(path, files, lock)
 
-            self.assertEqual(verify(members), {module: source.sha(b"x=1\n")})
+            self.assertEqual(verify(members), {module: source.sha(code)})
             with self.assertRaisesRegex(ValueError, "FILE_SET"):
                 verify({k: v for k, v in members.items() if k != module})
             for key, data, reason in (
-                (module, b"x=1\r\n", "CONTENT"), ("nq_research/tests/test.py", b"", "FILE_SET"),
+                (module, code.replace(b"\n", b"\r\n"), "CONTENT"), ("nq_research/tests/test.py", b"", "FILE_SET"),
+                (root+"WHEEL", b"d:\\private", "ABSOLUTE"),
                 ("private.csv", b"", "FILE_SET"), ("nq_research/workbench/extra.py", b"", "FILE_SET"),
                 (module.upper(), b"", "CASE_COLLISION"), (record, b"../bad,,\n", "RECORD"),
                 (root+"entry_points.txt", b"bad", "ENTRY_POINT"), (root+"WHEEL", b"C:/private", "ABSOLUTE"),

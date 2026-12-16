@@ -205,7 +205,8 @@ def verify_wheel(path: Path, files: dict[str, bytes], lock: dict) -> dict:
     for name, data in expected.items():
         if content[name] != data:
             raise ValueError("WHEEL_CONTENT_MISMATCH: " + name)
-    if any(re.search(rb"(?i)(?:\b[a-z]:[\\/]|/(?:home|users|tmp)/)", data) for data in content.values()):
+    # 时间正则中的反斜线转义（如 \d\d:\d\d）不构成 Windows 盘符。
+    if any(re.search(rb"(?i)(?:(?<![\w\\])[a-z]:[\\/]|/(?:home|users|tmp)/)", data) for data in content.values()):
         raise ValueError("ABSOLUTE_WHEEL_PATH")
     if (project["scripts"] != {"nq-research": "nq_research.cli:main"}
             or content[root+"entry_points.txt"] != b"[console_scripts]\nnq-research = nq_research.cli:main\n"
