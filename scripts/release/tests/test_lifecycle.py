@@ -49,6 +49,7 @@ $ast.FindAll({param($node) $node -is [Management.Automation.Language.FunctionDef
         return result
 
     def test_all_profiles_boundaries_and_resources(self):
+        # 4 GiB 是建议值。低于此值须明确告警，未知或非正容量仍须拒绝。
         expression = '''$cases=@(@(2,4,10,'LIGHT','768m','512m','128m'),
 @(4,8,10,'STANDARD','2048m','1024m','256m'),@(8,16,10,'PERFORMANCE','4096m','2048m','256m'),
 @(8,7.99,10,'LIGHT','768m','512m','128m'),@(7,16,10,'STANDARD','2048m','1024m','256m'))
@@ -56,7 +57,12 @@ foreach($case in $cases) {
     $profile=Select-Profile $case[0] $case[1] $case[2]
     if ($profile.RUNTIME_PROFILE -ne $case[3] -or $profile.BACKEND_MEMORY -ne $case[4] -or $profile.POSTGRES_MEMORY -ne $case[5] -or $profile.FRONTEND_MEMORY -ne $case[6]) { throw 'Profile boundary/resource regression' }
 }
-foreach($case in @(@(1,4,10),@(2,3.99,10),@(2,4,9.99),@([double]::NaN,4,10),
+$low=@(Select-Profile 2 3.99 10 3>&1)
+$warnings=@($low | Where-Object { $_ -is [Management.Automation.WarningRecord] })
+$profiles=@($low | Where-Object { $_ -is [hashtable] })
+if ($warnings.Count -ne 1 -or $warnings[0].Message -notmatch 'LOW_MEMORY_WARNING' -or
+    $profiles.Count -ne 1 -or $profiles[0].RUNTIME_PROFILE -cne 'LIGHT') { throw 'Low memory policy regression' }
+foreach($case in @(@(1,4,10),@(2,0,10),@(2,-1,10),@(2,4,9.99),@([double]::NaN,4,10),
 @([double]::PositiveInfinity,4,10),@(2,[double]::NaN,10),@(2,4,[double]::PositiveInfinity))) {
     $rejected=$false; try { $null=Select-Profile $case[0] $case[1] $case[2] } catch { $rejected=$true }
     if(-not $rejected) { throw 'Insufficient capacity accepted' }

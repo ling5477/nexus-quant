@@ -1,6 +1,6 @@
 # NexusQuant Research Python
 
-本目录是 NexusQuant 的离线研究工具链子工程。Python 组件版本为 1.0.7，对应产品 v1.0.7。Windows amd64 / CPython 3.11 离线 Wheel 与依赖资格由准确候选报告绑定，其他 Python 版本的资格需另行验证。 [独立 Companion 安装](INSTALL.md)
+本目录是 NexusQuant 的离线研究工具链子工程。Python 组件版本为 1.0.8，对应产品 v1.0.8。Windows amd64 / CPython 3.11 离线 Wheel 与依赖资格由准确候选报告绑定，其他 Python 版本的资格需另行验证。 [独立 Companion 安装](INSTALL.md)
 
 当前定位：
 
@@ -22,7 +22,7 @@
 
 ## 离线研究工作台
 
-工作台支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码或独立安装环境。已发布的 1.0.7 包不含本增量。开发候选沿用当前版本号，需核对 ZIP 摘要、提交和安装回执。可将每行的 `python -m nq_research` 换成同环境的 `nq-research`，或在仓库外使用虚拟环境的绝对路径执行 `python.exe -I -m nq_research`。
+工作台支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码或独立安装环境。已发布的 1.0.7 包不含本增量。安装 1.0.8 时需核对 ZIP 摘要、提交和安装回执。可将每行的 `python -m nq_research` 换成同环境的 `nq-research`，或在仓库外使用虚拟环境的绝对路径执行 `python.exe -I -m nq_research`。
 
 在 PowerShell 中将 `$archive` 和 `$history` 分别指向归档和风险预算证据目录。选择已存在、可写且位于两者之外的短路径 `$lab`，其中 `registry`、`space` 必须尚不存在。先确认可信摘要与目标版本对应。每条命令都要检查退出码，失败即停。
 

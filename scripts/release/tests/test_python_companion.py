@@ -34,7 +34,10 @@ class WorkbenchPackagingTest(unittest.TestCase):
             "SystemRoot": root, "PROCESSOR_ARCHITECTURE": "AMD64", "PYTHONPATH": "forbidden",
             "PROCESSOR_ARCHITEW6432": "ARM64",
         }):
-            env = Qualification(Namespace(output=Path(root), commit="0"*40)).env
+            driver = Qualification(Namespace(output=Path(root), commit="0"*40))
+            self.assertIsNone(driver.receipt["targetRelease"])
+            self.assertEqual(driver.receipt["provenance"], "UNPUBLISHED_RELEASE_CANDIDATE")
+            env = driver.env
             self.assertEqual(env.get("PROCESSOR_ARCHITECTURE"), "AMD64")
             self.assertEqual(env.get("PROCESSOR_ARCHITEW6432"), "ARM64")
             self.assertNotIn("PYTHONPATH", env)

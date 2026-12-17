@@ -1,8 +1,8 @@
-## v1.0.7 发行候选
+## v1.0.8 发行候选 · Offline Research Workbench
 
-NexusQuant Self-Hosted 1.0.7 的目标数据库为 PostgreSQL 16.15 / Flyway V58。这个版本交付跨实验研究决策和按冻结证据复算的只读预览。原研究没有合格 SIM 候选。Windows 安装包与独立的 Python Research Companion 1.0.7 进入发行资格验证。 [变更记录](CHANGELOG.md)
+独立 Python Research Companion 1.0.8 提供离线语料验证、协议冻结、受控探索切片、统计研究设计和合成复算。Self-Hosted 保持 PostgreSQL 16.15 / Flyway V58。两项策略研究均已关闭，未产生合格新策略。 [变更记录](CHANGELOG.md)
 
-当前正式版为 v1.0.6 / V58。已发布的 Windows 安装包、Companion 和校验摘要见正式发行记录。 [v1.0.6](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.6)
+当前正式版为 v1.0.7 / V58。已发布的 Windows 安装包、Companion 和校验摘要见正式发行记录。 [v1.0.7](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
 
 # NexusQuant
 

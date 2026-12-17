@@ -1,3 +1,13 @@
+# 1.0.8 — Offline Research Workbench
+
+NexusQuant Python Research Companion 1.0.8 将离线研究工作台带入独立 Windows 安装包。Java 主系统继续负责正式回测、交易、风险控制和账本。Python 只在本地处理显式提供的数据，不自动下单。
+
+- 注册和验证多年度离线语料，在本地工作空间登记历史暴露、冻结研究协议，并按日历边界读取探索切片。全窗质量检查不授予评价段研究权限。
+- 在观察前计算样本量、功效与最小可检测效应（MDE）。按协议计算 HAC、周聚类与有效样本量，使用联合移动块 Bootstrap 评估依赖，控制多重检验预算。
+- 记录研究处置并核验证据。合成案例可在相同实现和运行时复算。跨环境数值比较不赋予历史严格复算资格。
+- 放量反转和日频风险预算研究均无合格新策略。策略盈利能力为 `NOT_ESTABLISHED`。原风险预算兼容范围为 `SUMMARY_ONLY`，原逐日复算为 `UNAVAILABLE`。历史评价段保持 `SEALED`，新增正式回测 0 次。已有数据不构成独立盲样。
+- Self-Hosted 维持 PostgreSQL 16.15 / Flyway V58。Windows 普通升级来源为正式 v1.0.7/V58。工作台安装方法见独立 Companion 包内的 INSTALL.md。未新增 AI 自主交易或真实交易所私有交易能力。
+
 # 1.0.7 — 发行候选
 
 - 使用冻结研究协议和数据绑定复算跨实验研究决策，可在实验页只读预览。原 SMA 和 Channel Breakout 均为 `REJECTED`，合格 SIM 候选为 0。
