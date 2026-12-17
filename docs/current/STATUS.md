@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-03-OFFLINE-RESEARCH-WORKBENCH-INTEGRATION
+accepted_batch=NQ-V108-RELEASE-READINESS
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=065afcea868efee3b2b312bef88469c2cc566759
-accepted_batch_acceptance_head=065afcea868efee3b2b312bef88469c2cc566759
-accepted_batch_ci_run=49771375814
-work_batch=NQ-V108-IMPLEMENTATION-CAPABILITY-03-OFFLINE-RESEARCH-WORKBENCH-INTEGRATION
+accepted_batch_implementation_commit=d220b135dbd34a8dadc38d92f16950eb938f76ac
+accepted_batch_acceptance_head=d220b135dbd34a8dadc38d92f16950eb938f76ac
+accepted_batch_ci_run=49970589861
+work_batch=NQ-V108-RELEASE-READINESS
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=065afcea868efee3b2b312bef88469c2cc566759
-work_batch_ci_run=49771375814
-next_action=NQ-V108-RELEASE-READINESS
+work_batch_commit=d220b135dbd34a8dadc38d92f16950eb938f76ac
+work_batch_ci_run=49970589861
+next_action=NQ-V108-RELEASE
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -31,6 +31,23 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## v1.0.8 发行资格
+
+**V108_RELEASE_READINESS = COMPLETE**，**OFFICIAL_V108_ARTIFACT_QUALIFICATION = PASS**。仅限下列实测范围。OFFICIAL_RELEASE = v1.0.7（Release ID 471807652），TARGET_RELEASE = v1.0.8。下一项为 `NQ-V108-RELEASE`，状态 `NOT_STARTED`。未创建 v1.0.8 正式标签或 Release。
+
+[PR #130](https://github.com/ling5477/nexus-quant/pull/130) 的资格源码为 `d220b135dbd34a8dadc38d92f16950eb938f76ac`，Tree `87a9a4cba4e0e9225448eb59775a1f8fc1dd4ad5`。[候选 CI](https://github.com/ling5477/nexus-quant/actions/runs/49970589861) 第 1 次尝试 9/9 成功。两个包绑定该提交。发行时须核对原包字节，后续文档提交和合并提交不替换资格身份。
+
+| 本地候选 | SHA-256 |
+| --- | --- |
+| Windows amd64 ZIP | `1a24af6afc759ebab3cbeade253dc8a3fdeae7104c86632f2cf1c9a94479d436` |
+| Windows Package Manifest | `44abe64e1c557c60a0c5e87f46a0c878cf91ea200214f4175cb1627efce964ec` |
+| Python Companion py311 ZIP | `c7ce487b9d0e44abd1a7cf7653ad98e170ee1e38bb697823b9285748950344e4` |
+| 未签名来源映射 | `850c3be8018f034e84819f5b25a2523095a9314e325e8e022e79ffc01f138a4c` |
+
+- Self-Hosted 的 2,267 个文件经两次独立导出核对。Windows 11 amd64、Docker Desktop Linux 容器、PostgreSQL 16.15、Flyway V58 通过新装、正式 v1.0.7 非空升级、备份恢复、主动回滚与失败升级自动恢复。134 张表中仅两张调度和扫描元数据表变化。Linux、macOS 和 ARM64 未获本轮资格。
+- Offline Research Workbench 的独立 1.0.8 Companion 在 CPython 3.11.9 x64、NumPy 2.3.5 上离线安装通过，49 项投影、35 个安装模块及 80 条命令已核验。六对合成结果一致，严格历史复算仍为 `REPLAY_UNAVAILABLE`。本机研究测试 137 通过，CI 120 通过、17 项依赖外部证据跳过。
+- 放量反转与日频风险预算研究均已关闭，评价段继续封存，新增真实市场标签与正式回测均为 0。策略盈利能力为 `NOT_ESTABLISHED`。本轮未部署或启动交易。
+
 ## V108 离线研究工作台集成
 
 **V108_FEATURE_DEVELOPMENT = COMPLETE**。**CAPABILITY-03 = ACCEPTED / CI_GREEN**。实现及验收提交为 `065afcea868efee3b2b312bef88469c2cc566759`。[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/49771375814) 首次尝试在前端任务打包时遇到 Maven Central HTTP 429，重试后第 2 次尝试 9/9 成功。研究测试 120 项通过，17 项因外部证据未随源码分发而跳过。
@@ -39,7 +56,7 @@ nq-current-authority:end -->
 
 [原候选 CI](https://github.com/ling5477/nexus-quant/actions/runs/49769819963) 将验收驱动的协议冻结动词识别为历史阶段用语。修正提交统一了协议命令并补充文档参数回归。49 项源码投影与原候选一致，35 个生产文件与原 Wheel 和安装目录逐字节一致。[离线安装说明](../../research/py/INSTALL.md)
 
-Official release = v1.0.7，Schema V58。Target release = v1.0.8。**Official v1.0.8 artifact qualification = NOT_RUN**。正式资产尚未构建。放量反转与日频风险预算研究均已关闭，评价段继续封存。下一项为 `NQ-V108-RELEASE-READINESS`，状态 `NOT_STARTED`。
+上列内部开发候选的安装记录仅保留为历史证据。1.0.8 正式版本候选的独立资格见本页发行资格记录。
 
 ## V108 统计研究设计
 
