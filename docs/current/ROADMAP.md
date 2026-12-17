@@ -1,6 +1,6 @@
 ## V108 研究能力产品化
 
-**V108_FEATURE_DEVELOPMENT = COMPLETE**。正式发行 v1.0.7 / V58，目标版本 v1.0.8。[当前状态与验收证据](STATUS.md#v108-离线研究工作台集成)
+**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。正式发行 v1.0.7 / V58，目标版本 v1.0.8。[当前状态与验收证据](STATUS.md#v108-发行资格)
 
 | 工作项 | 状态 | 范围 |
 | --- | --- | --- |
@@ -9,7 +9,7 @@
 | CAPABILITY-02 | ACCEPTED / CI_GREEN | 统计研究设计、日对准入、依赖估计、处置及合成复算 |
 | CAPABILITY-03 | ACCEPTED / CI_GREEN | Companion 集成与开发候选离线安装验收 |
 
-内部开发候选在 Windows 11 amd64 / CPython 3.11.9 上的安装资格为 PASS。正式 v1.0.8 资产尚未构建，资格为 NOT_RUN。下一项为 `NQ-V108-RELEASE-READINESS`，状态 `NOT_STARTED`。原风险预算仅作汇总核对，评价段继续封存。
+Windows 11 amd64 的 Self-Hosted 与独立 CPython 3.11.9 Companion 已按 1.0.8 正式版本候选分别验证，`OFFICIAL_V108_ARTIFACT_QUALIFICATION = PASS`。下一项为 `NQ-V108-RELEASE`，状态 `NOT_STARTED`。尚未发布。原风险预算仅作汇总核对，评价段继续封存。
 
 ## V108 日频风险预算研究已关闭
 

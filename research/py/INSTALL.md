@@ -1,6 +1,6 @@
-# NexusQuant Python Research Companion 1.0.7
+# NexusQuant Python Research Companion 1.0.8
 
-此独立资产对应 NexusQuant Self-Hosted 1.0.7，Wheel 的 distribution 为 `nexus-quant-research==1.0.7`。候选资格以绑定此资产 SHA256 的发行资格报告为准。最小验证目标为 Windows 11 amd64、CPython 3.11.9 x64 和 NumPy 2.3.5。其他平台与版本的资格需另行验证。
+此独立资产对应 NexusQuant Self-Hosted 1.0.8，Wheel 的 distribution 为 `nexus-quant-research==1.0.8`。候选资格以绑定此资产 SHA256 的发行资格报告为准。最小验证目标为 Windows 11 amd64、CPython 3.11.9 x64 和 NumPy 2.3.5。其他平台与版本的资格需另行验证。
 
 先从可信发行渠道取得整个 Companion ZIP 及其可信 SHA256，核验后解压。`SHA256SUMS.txt` 和同包摘要只能检测损坏，不能独立证明发行者身份。`companion-manifest.json` 与 `source.json` 分别绑定 Wheel/依赖和准确开发 Commit 的独立 Git Blob 投影；映射为未签名来源说明。
 
@@ -23,7 +23,7 @@ py -3.11 -I -m venv .venv
 
 ## 离线工作台
 
-从新环境的 Lib/site-packages 导入，两个帮助命令应返回 `workbench-response.v1` 和 `HELP`。如果未注册 Python 启动器，请用可信的 CPython 3.11.9 x64 绝对路径替换 `py -3.11`。请在 PowerShell 7.4 或以上执行。已发行 1.0.7 不含工作台，同版本开发候选须以准确 ZIP 哈希区分。
+从新环境的 Lib/site-packages 导入，两个帮助命令应返回 `workbench-response.v1` 和 `HELP`。如果未注册 Python 启动器，请用可信的 CPython 3.11.9 x64 绝对路径替换 `py -3.11`。请在 PowerShell 7.4 或以上执行。已发行 1.0.7 不含工作台，请核对 1.0.8 独立 ZIP 的来源与 SHA256。
 
 在解压目录的 `source/research/py/README.md` 查看注册、协议、探索切片、合成演练、处置和验真命令。使用安装环境绝对路径，在包、仓库与语料目录之外新建工作区。归档和两份暴露登记由使用者单独提供。合成示例完成注册后仅使用虚拟序列，退出码 3、4 分别表示证据不足和方法不适用，仍须处置并验真。切勿覆盖已关闭工作区。运行时或计算源码指纹不一致时只做普通验真。
 

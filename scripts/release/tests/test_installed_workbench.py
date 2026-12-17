@@ -133,7 +133,8 @@ def unpack(args, bundle, receipt):
             stream.write(raw)
     companion.dependencies(lock, bundle/"wheelhouse")
     production = companion.verify_wheel(bundle/"wheelhouse"/own, files, lock)
-    receipt.update(archiveSha256=args.sha256, bundleHashes=hashes, sourceHash=identity["sourceHash"],
+    receipt.update(targetRelease="v"+identity["productVersion"], companionVersion=identity["companionVersion"],
+                   archiveSha256=args.sha256, bundleHashes=hashes, sourceHash=identity["sourceHash"],
                    sourceTree=identity["sourceTree"], workbenchContracts=manifest["workbenchContracts"],
                    wheelMembers=production, checksumsVerified=len(lines))
     return identity, production, lock
@@ -226,7 +227,7 @@ class Qualification:
         self.module = [self.python, "-I", "-B", "-m", "nq_research"]
         self.registration = self.root/"registration-a"
         self.receipt = dict(status="BLOCKED", stage="input", commit=args.commit, commands=[],
-                            provenance="UNRELEASED_DEVELOPMENT_CANDIDATE", targetRelease="v1.0.8")
+                            provenance="UNPUBLISHED_RELEASE_CANDIDATE", targetRelease=None)
         self.seq = 0
 
     def run(self, command, code=0):

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "targetVersion": "1.0.7",
+  "targetVersion": "1.0.8",
   "sourceIdentity": "exact-40-hex-git-commit;git-blobs-only",
   "treeHashAlgorithm": "sha256-canonical-json-v1",
   "groups": [

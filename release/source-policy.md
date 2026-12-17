@@ -1,6 +1,6 @@
 # V1 发布源码边界
 
-`source-manifest.json` 使用逐文件精确列表，当前候选目标版本为 `1.0.7`，必须与同一提交内的 `VERSION` 一致。清单与源码必须来自同一个完整 40 位 Git commit；没有工作区复制、通配符发现或导出时重写文件。新增文件默认 `REVIEW_REQUIRED`，后续安装器与文档必须经过审查后显式加入清单。Java 主源码/正式资源与 frontend/src 的新增文件若未纳入，覆盖门禁拒绝导出；已审查的开发配置、开发页和未使用素材继续排除。发现范围不会自动将文件加入发行包，也不能通过改标 EXCLUDE_TEST 隐藏正式源码。
+`source-manifest.json` 使用逐文件精确列表，当前候选目标版本为 `1.0.8`，必须与同一提交内的 `VERSION` 一致。清单与源码必须来自同一个完整 40 位 Git commit；没有工作区复制、通配符发现或导出时重写文件。新增文件默认 `REVIEW_REQUIRED`，后续安装器与文档必须经过审查后显式加入清单。Java 主源码/正式资源与 frontend/src 的新增文件若未纳入，覆盖门禁拒绝导出；已审查的开发配置、开发页和未使用素材继续排除。发现范围不会自动将文件加入发行包，也不能通过改标 EXCLUDE_TEST 隐藏正式源码。
 
 ```powershell
 python scripts/release/release_source.py export --repo E:/Project/nexus-quant --commit <40-hex> --output E:/release-export --audit E:/release-audit.json
@@ -102,3 +102,7 @@ Self-Hosted 清单逐文件新增 14 份 Java 源码、6 份前端源码和 V53�
 ## v1.0.7 候选来源
 
 Self-Hosted 清单逐文件纳入研究决策的 3 份 Java 源码和 2 份前端源码。安装器与 Compose 绑定可选的研究合同摘要。V1～V58 迁移保持原字节，目标仍为 V58。候选普通升级从正式 v1.0.6/V58 出发，Windows 和独立 Companion 资格以固定源码、包摘要及实测范围为准。
+
+## v1.0.8 候选来源
+
+Self-Hosted 沿用逐文件清单，保留 V1～V58 迁移和 PostgreSQL 镜像身份，普通升级从正式 v1.0.7/V58 出发。Offline Research Workbench 随独立 Python Research Companion 1.0.8 交付，精确投影含 49 项，其中 35 项为生产 Python 模块。两个包使用同一开发提交，分别校验来源、文件和资格。开发阶段内部 1.0.7 包的安装回执仅对应原包。
