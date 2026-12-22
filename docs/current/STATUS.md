@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=d220b135dbd34a8dadc38d92f16950eb938f76ac
 accepted_batch_acceptance_head=d220b135dbd34a8dadc38d92f16950eb938f76ac
 accepted_batch_ci_run=49970589861
-work_batch=NQ-V108-RELEASE-READINESS
+work_batch=NQ-V108-POST-RELEASE-CLOSEOUT
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=d220b135dbd34a8dadc38d92f16950eb938f76ac
-work_batch_ci_run=49970589861
-next_action=NQ-V108-RELEASE
+work_batch_commit=0ff4043c472fb5be9e29c09e6313dc9d18136300
+work_batch_ci_run=50960333024
+next_action=NQ-V109-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -33,7 +33,9 @@ nq-current-authority:end -->
 
 ## v1.0.8 正式发行
 
-[NexusQuant v1.0.8](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 于 2026-12-22 09:41:17（北京时间，UTC 01:41:17）公开，Release ID `492114565`，Latest，非草稿、非预发行。Flyway V58，资格仅限[下列实测范围](#v108-发行资格)。发行后收口进行中。
+[NexusQuant v1.0.8](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 于 2026-12-22 09:41:17（北京时间，UTC 01:41:17）公开，Release ID `492114565`，Latest，非草稿、非预发行。Flyway V58，资格仅限[下列实测范围](#v108-发行资格)。
+
+**V108 = RELEASED / CLOSED**。发行事实提交 `0ff4043c472fb5be9e29c09e6313dc9d18136300` 的 [NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/50960333024) 首次运行 9/9 成功。下一项仅登记为 `NQ-V109-PLAN / NOT_STARTED`。
 
 - [发行分支](https://github.com/ling5477/nexus-quant/tree/release/1.0.8) 和附注标签 `v1.0.8`（对象 `27dd38be3ebc99f1207984a4cc78d28054eb636a`）均指向无父快照 `6b90296d9fef3fcb4f0060a3c2ec1fc35e416c15`，Tree `915d47afa5d12866cfd1fd19afdcdd057487cfa0`。2,267 项 Self-Hosted 源码与原始 `.release-source.json` 共 2,268 项，路径、模式与 Blob 全部匹配。独立 Companion 沿用同一资格提交的 49 项独立清单。
 - 发布前认证下载与发布后匿名下载各 6/6 通过。两份 ZIP、未签名来源映射及三份配套摘要的 ID、大小和 SHA-256 均已核对。GitHub 自动生成的两个源码入口另计。来源类型为 `UNSIGNED_RELEASE_SOURCE_MAPPING`，不提供数字签名。包内 SPDX-2.3 覆盖 PostgreSQL 16.15 linux/amd64，前后端 CycloneDX 仅保存在内部 CI，未作为发行附件。

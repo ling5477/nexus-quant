@@ -1,6 +1,6 @@
 ## V108 研究能力产品化
 
-**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。v1.0.8 / V58 已正式发行，发行后收口进行中。[发行记录](STATUS.md#v108-正式发行) · [验收证据](STATUS.md#v108-发行资格)
+**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。v1.0.8 / V58 已正式发行并收口（`RELEASED / CLOSED`）。下一项仅登记为 `NQ-V109-PLAN / NOT_STARTED`。[发行记录](STATUS.md#v108-正式发行) · [验收证据](STATUS.md#v108-发行资格)
 
 | 工作项 | 状态 | 范围 |
 | --- | --- | --- |
