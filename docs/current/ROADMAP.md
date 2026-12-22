@@ -1,6 +1,6 @@
 ## V108 研究能力产品化
 
-**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。正式发行 v1.0.7 / V58，目标版本 v1.0.8。[当前状态与验收证据](STATUS.md#v108-发行资格)
+**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。v1.0.8 / V58 已正式发行并收口（`RELEASED / CLOSED`）。下一项仅登记为 `NQ-V109-PLAN / NOT_STARTED`。[发行记录](STATUS.md#v108-正式发行) · [验收证据](STATUS.md#v108-发行资格)
 
 | 工作项 | 状态 | 范围 |
 | --- | --- | --- |
@@ -9,7 +9,7 @@
 | CAPABILITY-02 | ACCEPTED / CI_GREEN | 统计研究设计、日对准入、依赖估计、处置及合成复算 |
 | CAPABILITY-03 | ACCEPTED / CI_GREEN | Companion 集成与开发候选离线安装验收 |
 
-Windows 11 amd64 的 Self-Hosted 与独立 CPython 3.11.9 Companion 已按 1.0.8 正式版本候选分别验证，`OFFICIAL_V108_ARTIFACT_QUALIFICATION = PASS`。下一项为 `NQ-V108-RELEASE`，状态 `NOT_STARTED`。尚未发布。原风险预算仅作汇总核对，评价段继续封存。
+Windows 11 amd64 的 Self-Hosted 与独立 Windows amd64、CPython 3.11.9 x64 的 Companion 已分别验证，`OFFICIAL_V108_ARTIFACT_QUALIFICATION = PASS`。两项研究均无合格新策略。原风险预算仅作汇总核对，评价段继续封存。
 
 ## V108 日频风险预算研究已关闭
 
@@ -19,7 +19,7 @@ Windows 11 amd64 的 Self-Hosted 与独立 CPython 3.11.9 Companion 已按 1.0.8
 | RISK-BUDGET-02 历史经济评价 | NOT_STARTED / NOT_REQUIRED | 统计容量未达标，评价段继续封存，未生成新研究标签。 |
 | RISK-BUDGET-03 无候选收口 | CLOSED / NO_QUALIFIED_CANDIDATE | 无合格候选，独立确认窗口和正式回测均为 0，未进入策略实现或 SIM。 |
 
-保留三年离线语料、原始失败与恢复记录、统计工具及历史暴露边界。研究在原样本范围和功效条件下关闭，正式版本仍为 v1.0.7 / V58。[研究结果与封存摘要](STATUS.md#v108-日频风险预算研究收口)
+保留三年离线语料、原始失败与恢复记录、统计工具及历史暴露边界。研究在原样本范围和功效条件下关闭，当时的正式版本为 v1.0.7 / V58。[研究结果与封存摘要](STATUS.md#v108-日频风险预算研究收口)
 
 放量反转与日频风险预算研究均已关闭，继续保留无合格候选的裁决。
 
