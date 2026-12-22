@@ -31,11 +31,19 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## v1.0.8 正式发行
+
+[NexusQuant v1.0.8](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 于 2026-12-22 09:41:17（北京时间，UTC 01:41:17）公开，Release ID `492114565`，Latest，非草稿、非预发行。Flyway V58，资格仅限[下列实测范围](#v108-发行资格)。发行后收口进行中。
+
+- [发行分支](https://github.com/ling5477/nexus-quant/tree/release/1.0.8) 和附注标签 `v1.0.8`（对象 `27dd38be3ebc99f1207984a4cc78d28054eb636a`）均指向无父快照 `6b90296d9fef3fcb4f0060a3c2ec1fc35e416c15`，Tree `915d47afa5d12866cfd1fd19afdcdd057487cfa0`。2,267 项 Self-Hosted 源码与原始 `.release-source.json` 共 2,268 项，路径、模式与 Blob 全部匹配。独立 Companion 沿用同一资格提交的 49 项独立清单。
+- 发布前认证下载与发布后匿名下载各 6/6 通过。两份 ZIP、未签名来源映射及三份配套摘要的 ID、大小和 SHA-256 均已核对。GitHub 自动生成的两个源码入口另计。来源类型为 `UNSIGNED_RELEASE_SOURCE_MAPPING`，不提供数字签名。包内 SPDX-2.3 覆盖 PostgreSQL 16.15 linux/amd64，前后端 CycloneDX 仅保存在内部 CI，未作为发行附件。
+- 放量反转和日频风险预算研究均已关闭，无合格新策略。原风险预算只保留汇总，不能还原逐日序列。跨运行时数值对照通过，历史严格复算仍为 `REPLAY_UNAVAILABLE`。评价段封存，本版新增正式回测 0，盈利能力 `NOT_ESTABLISHED`。
+
 ## v1.0.8 发行资格
 
-**V108_RELEASE_READINESS = COMPLETE**，**OFFICIAL_V108_ARTIFACT_QUALIFICATION = PASS**。仅限下列实测范围。OFFICIAL_RELEASE = v1.0.7（Release ID 471807652），TARGET_RELEASE = v1.0.8。下一项为 `NQ-V108-RELEASE`，状态 `NOT_STARTED`。未创建 v1.0.8 正式标签或 Release。
+**V108_RELEASE_READINESS = COMPLETE**，**OFFICIAL_V108_ARTIFACT_QUALIFICATION = PASS**。资格验收时的正式版为 v1.0.7（Release ID 471807652），目标为 v1.0.8。当时登记的下一项为 `NQ-V108-RELEASE / NOT_STARTED`，尚未创建 v1.0.8 正式标签或 Release。
 
-[PR #130](https://github.com/ling5477/nexus-quant/pull/130) 的资格源码为 `d220b135dbd34a8dadc38d92f16950eb938f76ac`，Tree `87a9a4cba4e0e9225448eb59775a1f8fc1dd4ad5`。[候选 CI](https://github.com/ling5477/nexus-quant/actions/runs/49970589861) 第 1 次尝试 9/9 成功。两个包绑定该提交。发行时须核对原包字节，后续文档提交和合并提交不替换资格身份。
+[PR #130](https://github.com/ling5477/nexus-quant/pull/130) 的资格源码为 `d220b135dbd34a8dadc38d92f16950eb938f76ac`，Tree `87a9a4cba4e0e9225448eb59775a1f8fc1dd4ad5`。[候选 CI](https://github.com/ling5477/nexus-quant/actions/runs/49970589861)、[最终 PR CI](https://github.com/ling5477/nexus-quant/actions/runs/49975835037) 和[合并后 CI](https://github.com/ling5477/nexus-quant/actions/runs/49979200133) 均首次尝试 9/9 成功。两个包绑定资格提交。后续开发分支更新 README 和 INSTALL，已发布快照中的候选措辞及原包保持不变。
 
 | 本地候选 | SHA-256 |
 | --- | --- |

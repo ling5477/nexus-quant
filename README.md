@@ -1,14 +1,16 @@
-## v1.0.8 发行候选 · Offline Research Workbench
+## v1.0.8 正式发行 · Offline Research Workbench
 
 独立 Python Research Companion 1.0.8 提供离线语料验证、协议冻结、受控探索切片、统计研究设计和合成复算。Self-Hosted 保持 PostgreSQL 16.15 / Flyway V58。两项策略研究均已关闭，未产生合格新策略。 [变更记录](CHANGELOG.md)
 
-当前正式版为 v1.0.7 / V58。已发布的 Windows 安装包、Companion 和校验摘要见正式发行记录。 [v1.0.7](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
+当前正式版为 [v1.0.8 / V58](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8)。发行页提供 Windows 安装包、独立 Companion 和校验摘要。[安装与升级范围](INSTALL.md) · [上一版 v1.0.7](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
 
 # NexusQuant
 
 NexusQuant是面向OKX Spot的研究与模拟交易工作台。Java Control Plane是唯一canonical Risk / Order / Trade / Ledger权威。
 
 ## v1.0.4正式发行
+
+以下功能、安装与研究说明保留 v1.0.4 的历史范围和原始失败记录。当前版请参阅上方 v1.0.8 发行与安装说明。
 
 [NexusQuant v1.0.4](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.4)已于2026-11-02T12:37:58Z正式公开（Release ID431438991，非draft、非prerelease），Schema V52。v1.0.0～v1.0.4均RELEASED。固定Qualified Source=f5a24b5d9ac5c89dc7fbf6a53361f5d2b1a31bd0；本次或未来文档提交不替换它，不从最新dev重新构包冒充已发布资产。
 
