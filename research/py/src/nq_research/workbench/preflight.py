@@ -126,7 +126,7 @@ def _summary(record: Document, raw: bytes) -> Document:
 
 def _local(path: Path) -> None:
     require(not path.drive or path.is_absolute(), "UNSAFE_PATH")
-    if os.name == "nt":
+    if sys.platform == "win32":
         require(not path.absolute().drive.startswith("\\"), "UNSAFE_PATH")
         is_reserved = getattr(os.path, "isreserved", None)
         require(not (is_reserved(path) if is_reserved else path.is_reserved()), "UNSAFE_PATH")
