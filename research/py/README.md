@@ -20,6 +20,63 @@
 - `src/nq_research/reporting/`：离线运行摘要。
 - `src/nq_research/workbench/` 负责离线归档注册、协议冻结、探索切片与证据验真。
 
+## 开发版新增 · 用自己的假设估算样本量
+
+以下命令需要含本增量的开发环境，已发布的 v1.0.8 不含这两个入口。准备好该环境中的 `nq-research` 后，在工作区和归档之外的空目录打开 PowerShell 7。也可将两处 `nq-research` 换为同一环境的 `python -m nq_research`。无需网络、注册、暴露原件或市场数据。
+
+复制下例，先编辑 JSON。这里的数值全是人为假设，没有隐含默认值。研究单个日频配对差，做单侧检验。每个 UTC 可用日只计一次，先扣除预热、缺失和其他不可用日，不能按标的累加。费用口径和依赖强度由你申报，程序不会从描述中推算参数。
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $PSNativeCommandUseErrorActionPreference = $false
+    $utf8 = [Text.UTF8Encoding]::new($false)
+    $json = @'
+{
+  "schemaVersion": "research-design-input.v1",
+  "hypothesis": "在相同费用口径下，候选规则相对基准的平均日净差高于一个基点",
+  "primaryEndpoint": "按 UTC 日期配对的候选减基准日净差",
+  "unit": "bp/day",
+  "assumptionBasis": "方法演示，波动尺度和设计效应均为事前假设",
+  "design": {
+    "minimumEffect": "1",
+    "alternative": "4",
+    "assumedSigma": "20",
+    "sigmaFloor": "10",
+    "assumedDesignEffect": "1",
+    "alpha": "0.05",
+    "power": "0.9"
+  },
+  "budget": { "comparisons": 2 },
+  "availableCalendarPairs": 729
+}
+'@
+    $inputFile = Join-Path $PWD 'hypothesis.json'
+    $receipt = Join-Path $PWD 'run-01.sha256'
+    if ((Test-Path $inputFile) -or (Test-Path $receipt) -or (Test-Path .\run-01)) { throw '请使用新目录' }
+    [IO.File]::WriteAllText($inputFile, $json, $utf8)
+    $raw = nq-research workbench design preflight --input .\hypothesis.json --out .\run-01
+    if ($LASTEXITCODE -notin @(0, 3)) { throw "事前计算失败 $raw" }
+    $answer = $raw | ConvertFrom-Json
+    $answer.result.explanation
+    $answer.result.capacity
+    $saved = $answer.result.preflightSha256
+    if ($saved -cnotmatch '^[0-9a-f]{64}$') { throw '缺少有效摘要' }
+    [IO.File]::WriteAllText($receipt, $saved, $utf8)
+    $trusted = [IO.File]::ReadAllText($receipt, $utf8)
+    $check = nq-research workbench design verify-preflight --file .\run-01\preflight.json --expect-sha256 $trusted
+    if ($LASTEXITCODE -ne 0) { throw "复核失败 $check" }
+    ($check | ConvertFrom-Json).result.status
+}
+```
+
+- 输入为 UTF-8 无 BOM 的 JSON 对象，至多 32 KiB。字段必须与示例一致。三段描述各限 1–320 字符，沿用协议的描述限制。单位用 1–32 个字母、数字、下划线或百分号，可带 `/day`。不填路径、命令、凭据、样本或来源。结果文件包含完整输入，妥善保管。
+- `design` 全部使用至多 64 字符的规范十进制字符串，禁用指数、多余前导零、小数末尾零及负零。备择效应须超过最低效应。标准差和下限均为正，设计尺度取两者较大值。设计效应至少为 1。家族 alpha 在 (0, 0.5)，目标功效在 (0.5, 1)，极端分位可能被拒绝。最大比较数为整数 1–10000，单次 alpha 按 Bonferroni 均分。申报日对为整数 1–4096，旧协议仍限 729。
+- `result.capacity` 中 `delta` 是备择与最低效应之差，`projectedEffective` 是申报日对除以设计效应。先向上取整得到所需有效日对，再乘设计效应向上取整得到所需可用日对。`power` 是预计功效。`mdeDifference` 是该预算达到目标功效所需的最小差额，`mdeEffectLevel` 再加最低效应，单位均为输入单位。以完整精度裁决。
+- 原例需要 467 日，返回 `DESIGN_READY` 和 0。下一步先核实来源和可用日历。若只将设计效应改为 `"2"`，申报 729 日相当于 364.5 个有效日对，需要 934 日，还差 205 日，预计功效 81.70%。此时返回 `INSUFFICIENT_EVIDENCE` 和 3，仍保存结果。保持原假设，暂停推进并核实能否补足。两种结果都只评价申报条件下的容量，不证明数据质量、策略有效或交易准入。
+- 输出父目录须已存在，目标子目录须全新。另行可信保存首次输出的摘要和匹配的计算环境。日后只执行复核命令，`$trusted` 取自独立保存的摘要，不得从待验文件重新生成。复核成功返回 `VERIFIED` 和 0，原裁决见 `result.status`。摘要不能证明作者或假设可信。运行时、包版本或实现不同会返回 `REPLAY_UNAVAILABLE` 和 1。文件、输入或身份错误退出 1，用法错误退出 2。
+- 该文件不能用于协议冻结、样本准入或处置。旧工作区的普通验真规则不变。实现变更后，旧计算证据的严格复算需保留匹配的原环境和代码。
+
 ## 离线研究工作台
 
 工作台支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码或独立安装环境。已发布的 1.0.7 包不含本增量。安装 1.0.8 时需核对 ZIP 摘要、提交和安装回执。可将每行的 `python -m nq_research` 换成同环境的 `nq-research`，或在仓库外使用虚拟环境的绝对路径执行 `python.exe -I -m nq_research`。
