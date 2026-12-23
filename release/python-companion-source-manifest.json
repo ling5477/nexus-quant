@@ -47,6 +47,7 @@
     "research/py/src/nq_research/workbench/design.py",
     "research/py/src/nq_research/workbench/evidence.py",
     "research/py/src/nq_research/workbench/examples.py",
+    "research/py/src/nq_research/workbench/preflight.py",
     "research/py/src/nq_research/workbench/protocol.py",
     "research/py/src/nq_research/workbench/samples.py",
     "research/py/src/nq_research/workbench/workspace.py",

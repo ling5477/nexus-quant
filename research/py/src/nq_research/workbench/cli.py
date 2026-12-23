@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Never
 
-from . import corpus, workspace, design, examples
+from . import corpus, design, examples, preflight, workspace
 from .evidence import Document, Invalid, identity
 
 
@@ -41,7 +41,7 @@ def parser() -> Parser:
         ("corpus", ("verify", "slice")),
         ("workspace", ("init",)),
         ("protocol", ("prepare", "freeze")),
-        ("design", ("requirements", "feasibility")),
+        ("design", ("requirements", "feasibility", "preflight", "verify-preflight")),
         ("disposition", ("record",)),
         ("evidence", ("verify",)),
     ):
@@ -50,6 +50,14 @@ def parser() -> Parser:
             action = group + "." + verb
             p = sub.add_parser(verb)
             p.set_defaults(operation=action)
+            if action == "design.preflight":
+                p.add_argument("--input", type=Path, required=True)
+                p.add_argument("--out", type=Path, required=True)
+                continue
+            if action == "design.verify-preflight":
+                p.add_argument("--file", type=Path, required=True)
+                p.add_argument("--expect-sha256", required=True)
+                continue
             if action == "corpus.verify":
                 p.add_argument("--manifest", type=Path, required=True)
                 p.add_argument("--expect-sha256", required=True)
@@ -82,6 +90,11 @@ def parser() -> Parser:
 
 
 def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
+    if args.operation == "design.preflight":
+        result = preflight.run(args.input, args.out)
+        return result["status"], result, [preflight.FILENAME]
+    if args.operation == "design.verify-preflight":
+        return "VERIFIED", preflight.verify(args.file, args.expect_sha256), []
     if args.operation == "corpus.verify":
         return "VERIFIED", corpus.register(args.manifest, args.expect_sha256, args.out), sorted(corpus.OUTPUTS)
     root = args.workspace
@@ -156,6 +169,7 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
 
 def main(argv: Sequence[str]) -> int:
     op = "workbench"
+    standalone = len(argv) >= 2 and argv[0] == "design" and argv[1] in ("preflight", "verify-preflight")
     code = 0
     reason = ""
     result: Document = {}
@@ -188,12 +202,13 @@ def main(argv: Sequence[str]) -> int:
                 operation=op,
                 status=status,
                 reasonCodes=[reason] if reason else result.get("reasonCodes", []),
-                sourceKind=result.get("sourceKind", "OFFLINE_CORPUS"),
+                sourceKind=result.get("sourceKind", "ASSUMPTION_ONLY" if standalone else "OFFLINE_CORPUS"),
                 hashes={k: v for k, v in result.items() if k.endswith(("Id", "Sha256")) and v},
                 outputs=outputs,
                 result=result,
             ),
             sort_keys=True,
+            ensure_ascii=not standalone or sys.stdout.encoding != "utf-8",
             allow_nan=False,
         )
     )

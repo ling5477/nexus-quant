@@ -50,6 +50,7 @@ class WorkbenchPackagingTest(unittest.TestCase):
         self.assertEqual(actual, {
             "corpusRegistration": "research-corpus-registration.v1", "workspace": "research-workspace.v1",
             "exposureRegister": "research-exposure.v1", "researchProtocol": "research-protocol.v1",
+            "designInput": "research-design-input.v1", "designPreflight": "research-design-preflight.v1",
             "pairedSample": "research-paired-sample.v1", "statisticalMethod": "DAILY_PAIRED_CAPACITY_V1",
             "researchDisposition": "research-disposition.v1", "evidence": "research-evidence.v1",
             "cliResponse": "workbench-response.v1"})
@@ -58,6 +59,7 @@ class WorkbenchPackagingTest(unittest.TestCase):
             "implementation": "factor-research-1.0.0", "factorVersion": "1.0.0",
             "method": "PURGED_CHRONOLOGICAL_PEARSON_MOVING_BLOCK_V1"})
         for module, token in (("cli", b"workbench-response.v1"), ("design", b"DAILY_PAIRED_CAPACITY_V1"),
+                              ("preflight", b"research-design-input.v1"), ("preflight", b"research-design-preflight.v1"),
                               ("protocol", b"DAILY_PAIRED_CAPACITY_V1"), ("evidence", b"research-evidence.v1")):
             key = companion.SRC + "nq_research/workbench/" + module + ".py"
             for raw in (b"", files[key].replace(token, b"unknown", 1)):

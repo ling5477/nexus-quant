@@ -110,7 +110,7 @@ def validate_study(draft: Document) -> None:
     )
 
 
-def _number(value: str) -> Decimal:
+def decimal_value(value: str) -> Decimal:
     require(
         isinstance(value, str)
         and len(value) <= 64
@@ -119,6 +119,20 @@ def _number(value: str) -> Decimal:
         "DECIMAL_REQUIRED",
     )
     return Decimal(value)
+
+
+def validate_description(text: str) -> None:
+    # 文本只能是有限长度的描述，不接受命令、路径或可执行模板。
+    require(
+        isinstance(text, str) and re.fullmatch(r"[\w ，。；、·（）(),.%-]{1,320}", text) and text.strip(),
+        "DESCRIPTION_REQUIRED",
+    )
+    require(
+        not re.search(
+            r"(?i)\b(password|credential|secret|token|api[_ -]?key|bearer|powershell|cmd|python|bash)\b", text
+        ),
+        "UNSAFE_DESCRIPTION",
+    )
 
 
 def _date(value: str) -> date:
@@ -153,20 +167,10 @@ def validate(draft: Document, reg: Document, exposure_id: str, parent: str | Non
         ):
             require(type(draft[key]) is type(default) and draft[key] == default, "PROTOCOL_CONTRACT")
     for text in (draft["hypothesis"], draft["primaryEndpoint"], draft["stopCondition"], draft["budget"]["familyId"]):
-        # 文本只能是有限长度的描述，不接受命令、路径或可执行模板。
-        require(
-            isinstance(text, str) and re.fullmatch(r"[\w ，。；、·（）(),.%-]{1,320}", text) and text.strip(),
-            "DESCRIPTION_REQUIRED",
-        )
-        require(
-            not re.search(
-                r"(?i)\b(password|credential|secret|token|api[_ -]?key|bearer|powershell|cmd|python|bash)\b", text
-            ),
-            "UNSAFE_DESCRIPTION",
-        )
+        validate_description(text)
     for value in draft["costAssumptions"].values():
-        require(0 <= _number(value) < 10000, "COST_RANGE")
-    design = {k: _number(v) for k, v in draft["design"].items()}
+        require(0 <= decimal_value(value) < 10000, "COST_RANGE")
+    design = {k: decimal_value(v) for k, v in draft["design"].items()}
     require(
         design["alternative"] > design["minimumEffect"]
         and design["sigmaFloor"] > 0
