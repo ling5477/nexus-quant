@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V108-RELEASE-READINESS
+accepted_batch=NQ-V109-IMPLEMENTATION-01-PRE-DATA-DESIGN
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=d220b135dbd34a8dadc38d92f16950eb938f76ac
-accepted_batch_acceptance_head=d220b135dbd34a8dadc38d92f16950eb938f76ac
-accepted_batch_ci_run=49970589861
-work_batch=NQ-V108-POST-RELEASE-CLOSEOUT
+accepted_batch_implementation_commit=1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6
+accepted_batch_acceptance_head=1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6
+accepted_batch_ci_run=51245437531
+work_batch=NQ-V109-IMPLEMENTATION-01-PRE-DATA-DESIGN
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=0ff4043c472fb5be9e29c09e6313dc9d18136300
-work_batch_ci_run=50960333024
-next_action=NQ-V109-PLAN
+work_batch_commit=1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6
+work_batch_ci_run=51245437531
+next_action=NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -31,11 +31,19 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## V109 事前统计设计
+
+**V109-01 = ACCEPTED / CI_GREEN**。实现与验收提交均为 `1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/51245437531) 第 1 次尝试 9/9 成功。研究测试 173 项通过、17 项因缺少外部资料跳过。[原实现 CI](https://github.com/ling5477/nexus-quant/actions/runs/51244670979) 在 Linux 类型检查中未能识别 Windows 专用接口。修正提交统一了 Windows 平台判断。
+
+开发版支持用户在采集数据前自行填写日频配对假设，计算样本预算、日对缺口、预计功效和最小可检测效应，并凭独立保存的摘要只读复算。F-01 已关闭，发布结果时保留竞争方已创建的目录。`DESIGN_READY` 仅表示申报条件下容量充足，不能证明实际数据质量、策略有效性或交易准入。[命令与使用说明](../../research/py/README.md)
+
+正式发行仍为 v1.0.8 / V58，已发布的包不含新命令。评价窗继续封存，未新增正式回测。下一项仅登记为 `NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE / NOT_STARTED`。V109-02 独立合成研究与来源隔离、V109-03 安装后验收均未启动。[路线](ROADMAP.md)
+
 ## v1.0.8 正式发行
 
 [NexusQuant v1.0.8](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 于 2026-12-22 09:41:17（北京时间，UTC 01:41:17）公开，Release ID `492114565`，Latest，非草稿、非预发行。Flyway V58，资格仅限[下列实测范围](#v108-发行资格)。
 
-**V108 = RELEASED / CLOSED**。发行事实提交 `0ff4043c472fb5be9e29c09e6313dc9d18136300` 的 [NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/50960333024) 首次运行 9/9 成功。下一项仅登记为 `NQ-V109-PLAN / NOT_STARTED`。
+**V108 = RELEASED / CLOSED**。发行事实提交 `0ff4043c472fb5be9e29c09e6313dc9d18136300` 的 [NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/50960333024) 首次运行 9/9 成功。发行收口时登记的下一项为 `NQ-V109-PLAN / NOT_STARTED`。
 
 - [发行分支](https://github.com/ling5477/nexus-quant/tree/release/1.0.8) 和附注标签 `v1.0.8`（对象 `27dd38be3ebc99f1207984a4cc78d28054eb636a`）均指向无父快照 `6b90296d9fef3fcb4f0060a3c2ec1fc35e416c15`，Tree `915d47afa5d12866cfd1fd19afdcdd057487cfa0`。2,267 项 Self-Hosted 源码与原始 `.release-source.json` 共 2,268 项，路径、模式与 Blob 全部匹配。独立 Companion 沿用同一资格提交的 49 项独立清单。
 - 发布前认证下载与发布后匿名下载各 6/6 通过。两份 ZIP、未签名来源映射及三份配套摘要的 ID、大小和 SHA-256 均已核对。GitHub 自动生成的两个源码入口另计。来源类型为 `UNSIGNED_RELEASE_SOURCE_MAPPING`，不提供数字签名。包内 SPDX-2.3 覆盖 PostgreSQL 16.15 linux/amd64，前后端 CycloneDX 仅保存在内部 CI，未作为发行附件。

@@ -1,6 +1,16 @@
+## V109 个人研究工具
+
+正式版仍为 v1.0.8 / V58。新命令仅在开发版源码中提供。下一项登记为 `NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE / NOT_STARTED`。[实现与验收记录](STATUS.md#v109-事前统计设计)
+
+| 工作项 | 状态 | 范围 |
+| --- | --- | --- |
+| V109-01 | ACCEPTED / CI_GREEN | 用户自填假设，估算样本预算、缺口、功效与最小可检测效应，只读复核。结果仅限事前统计设计，不授予交易准入 |
+| V109-02 | NOT_STARTED | 独立合成研究与来源隔离 |
+| V109-03 | NOT_STARTED | 安装后验收 |
+
 ## V108 研究能力产品化
 
-**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。v1.0.8 / V58 已正式发行并收口（`RELEASED / CLOSED`）。下一项仅登记为 `NQ-V109-PLAN / NOT_STARTED`。[发行记录](STATUS.md#v108-正式发行) · [验收证据](STATUS.md#v108-发行资格)
+**V108_FEATURE_DEVELOPMENT = COMPLETE**，**V108_RELEASE_READINESS = COMPLETE**。v1.0.8 / V58 已正式发行并收口（`RELEASED / CLOSED`）。发行收口时登记的下一项为 `NQ-V109-PLAN / NOT_STARTED`。[发行记录](STATUS.md#v108-正式发行) · [验收证据](STATUS.md#v108-发行资格)
 
 | 工作项 | 状态 | 范围 |
 | --- | --- | --- |
