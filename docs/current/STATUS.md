@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V109-IMPLEMENTATION-01-PRE-DATA-DESIGN
+accepted_batch=NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6
-accepted_batch_acceptance_head=1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6
-accepted_batch_ci_run=51245437531
-work_batch=NQ-V109-IMPLEMENTATION-01-PRE-DATA-DESIGN
+accepted_batch_implementation_commit=3906099ce21a7c8b5362d8af3681add20e86282f
+accepted_batch_acceptance_head=3906099ce21a7c8b5362d8af3681add20e86282f
+accepted_batch_ci_run=51558805131
+work_batch=NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6
-work_batch_ci_run=51245437531
-next_action=NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE
+work_batch_commit=3906099ce21a7c8b5362d8af3681add20e86282f
+work_batch_ci_run=51558805131
+next_action=NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -37,7 +37,13 @@ nq-current-authority:end -->
 
 开发版支持用户在采集数据前自行填写日频配对假设，计算样本预算、日对缺口、预计功效和最小可检测效应，并凭独立保存的摘要只读复算。F-01 已关闭，发布结果时保留竞争方已创建的目录。`DESIGN_READY` 仅表示申报条件下容量充足，不能证明实际数据质量、策略有效性或交易准入。[命令与使用说明](../../research/py/README.md)
 
-正式发行仍为 v1.0.8 / V58，已发布的包不含新命令。评价窗继续封存，未新增正式回测。下一项仅登记为 `NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE / NOT_STARTED`。V109-02 独立合成研究与来源隔离、V109-03 安装后验收均未启动。[路线](ROADMAP.md)
+## V109 独立合成研究与来源隔离
+
+**V109-02 = ACCEPTED / CI_GREEN**。实现与验收提交均为 `3906099ce21a7c8b5362d8af3681add20e86282f`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/51558805131) 首次运行 9/9 成功。研究测试 209 项通过，17 项因缺少外部资料跳过。并发验真 F-01 已关闭，普通验真和严格复算均拒绝写者中断后残留的写锁或未完成的预占。
+
+V109-01 仅评估用户申报的假设。V109-02 仅提供[固定合成演练](../../research/py/README.md)，无需维护者资料。独立合成工作区与已注册语料隔离。IID 的 `FEASIBLE` 只表示虚拟条件下容量足够，不能证明策略盈利、真实市场样本有效或交易准入。Constant 因零方差返回 `INSUFFICIENT_EVIDENCE`（退出码 3），Overlap 因标签重叠返回 `METHOD_NOT_APPLICABLE`（退出码 4）。两者都是有效观察裁决，均消耗唯一一次尝试。三例均只能以 `CLOSE_SYNTHETIC` 关闭。
+
+正式发行仍为 v1.0.8 / V58，已发布的包不含 V109-01 和 V109-02 新增入口。评价窗继续封存，未新增正式回测。下一项为 V109-03 Windows Companion 离线安装与安装后验收，状态为 `NOT_STARTED`。[路线](ROADMAP.md)
 
 ## v1.0.8 正式发行
 

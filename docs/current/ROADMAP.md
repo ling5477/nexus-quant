@@ -1,12 +1,12 @@
 ## V109 个人研究工具
 
-正式版仍为 v1.0.8 / V58。新命令仅在开发版源码中提供。下一项登记为 `NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE / NOT_STARTED`。[实现与验收记录](STATUS.md#v109-事前统计设计)
+正式版仍为 v1.0.8 / V58，不含 V109-01 和 V109-02 新增入口。下一项为 `NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION`。[事前设计](STATUS.md#v109-事前统计设计) · [合成演练与验收记录](STATUS.md#v109-独立合成研究与来源隔离)
 
 | 工作项 | 状态 | 范围 |
 | --- | --- | --- |
 | V109-01 | ACCEPTED / CI_GREEN | 用户自填假设，估算样本预算、缺口、功效与最小可检测效应，只读复核。结果仅限事前统计设计，不授予交易准入 |
-| V109-02 | NOT_STARTED | 独立合成研究与来源隔离 |
-| V109-03 | NOT_STARTED | 安装后验收 |
+| V109-02 | ACCEPTED / CI_GREEN | 固定合成演练与来源隔离。IID 的 FEASIBLE 不证明盈利、真实市场样本有效或交易准入。Constant 和 Overlap 的退出码 3、4 均为有效观察裁决。三例仅可 CLOSE_SYNTHETIC |
+| V109-03 | NOT_STARTED | Windows Companion 离线安装与安装后验收 |
 
 ## V108 研究能力产品化
 
