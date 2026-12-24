@@ -56,6 +56,10 @@ def example_protocol(corpus_id: str, exposure_id: str, parent: str | None, case:
     return p
 
 
+def generator_id(p: Document) -> str:
+    return identity(dict(example=p["example"], generator=p["study"], symbols=p["symbols"]))
+
+
 def values(p: Document) -> tuple[list[list[D]], str]:
     require(p["sourceKind"] == "SYNTHETIC_ONLY" and p["example"] in CASES, "EXAMPLE")
     rng = random.Random(p["study"]["generatorSeed"])
@@ -66,4 +70,4 @@ def values(p: Document) -> tuple[list[list[D]], str]:
             raw = [x * scale for x in first]
             mean = sum(raw, D(0)) / COUNT
             columns.append([v - mean for v in raw])
-    return columns, identity(dict(example=p["example"], generator=p["study"], symbols=p["symbols"]))
+    return columns, generator_id(p)

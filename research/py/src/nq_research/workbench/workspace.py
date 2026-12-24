@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
-from . import corpus, protocol, design, examples, samples
+from . import corpus, protocol, design, examples, samples, synthetic
 from .evidence import (
     CSV_LIMIT,
+    SYNTHETIC,
+    Invalid,
+    local_path,
+    publish_exclusive,
+    workspace_meta,
     KIB,
     Document,
     Reader,
@@ -38,6 +45,7 @@ ARCHIVE_EXPOSURE = "d395ba2a5d9bc50d0676a52e831ca2f699db025dd9a88dc28f87bb61fc89
 EXTENDED_EXPOSURE = "ab4cf01df51fdfd4f4c6156c1be951f82b5a52bb3a8d6e11e15c38bedae9e35b"
 FOLDERS = ("exposure", "frozen", "inputs", "runs", "dispositions", "evidence")
 WORKSPACE = "research-workspace.v1"
+SYNTHETIC_FOLDERS = ("frozen", "inputs", "runs", "dispositions", "evidence")
 
 
 def exposure_chain(archive: bytes, extended: bytes) -> Document:
@@ -126,6 +134,7 @@ def initialize(root: Path, registration: Path, exposures: list[Path], parent: Pa
         require(
             parent_hash
             and parent.parent.name == parent_hash
+            and not prior.independent
             and prior.meta["corpusId"] == reg["corpusId"]
             and not root.absolute().is_relative_to(parent.parents[2].absolute()),
             "PARENT_PROTOCOL",
@@ -161,6 +170,35 @@ def initialize(root: Path, registration: Path, exposures: list[Path], parent: Pa
     return {key: meta[key] for key in ("workspaceId", "corpusId", "registrationSha256", "exposureRegisterSha256")}
 
 
+def initialize_synthetic(root: Path) -> Document:
+    local_path(root)
+    parent = checked(root.parent, directory=True)
+    for folder in (parent, *parent.parents):
+        try:
+            (folder / "workspace.json").lstat()
+        except FileNotFoundError:
+            continue
+        raise Invalid("WORKSPACE_OUTPUT")
+    meta = synthetic.metadata()
+    try:
+        with fresh_directory(root) as stage:
+            for name in SYNTHETIC_FOLDERS:
+                (stage / name).mkdir()
+            write_doc(stage / "workspace.json", meta)
+            write_doc(stage / "draft.json", {})
+            outputs = {"workspace.json": identity(meta), "draft.json": identity({})}
+            first = receipt(1, "workspace.init-synthetic", None, outputs, {})
+            write_doc(stage / "evidence/0001.json", first)
+            verify(stage)
+    except FileExistsError as exc:
+        # 目标占用已由排他发布翻译。暂存或同步错误不能误报为竞争失败。
+        raise Invalid("IO_ERROR") from exc
+    return dict(
+        workspaceId=meta["workspaceId"], sourceKind=meta["sourceKind"],
+        receiptSha256=first["receiptSha256"], evidenceHeadSha256=identity(first),
+    )
+
+
 @dataclass
 class State:
     meta: Document
@@ -174,7 +212,15 @@ class State:
     slices: Document = field(default_factory=dict)
     disposition: Document | None = None
 
+    @property
+    def independent(self) -> bool:
+        return self.meta.get("schemaVersion") == SYNTHETIC
+
     def blank(self, case: str | None = None, *, statistical: bool = True) -> Document:
+        if self.independent:
+            if case is None:
+                raise Invalid("EXAMPLE_REQUIRED")
+            return synthetic.template(self.meta["workspaceId"], case)
         corpus_id = self.meta["corpusId"]
         exposure = self.meta["exposureRegisterSha256"]
         parent = self.meta["parentProtocolSha256"]
@@ -200,10 +246,13 @@ def _freeze_files(state: State, draft_hash: str) -> dict[str, bytes]:
     bindings = dict(
         protocolId=pid,
         workspaceId=state.meta["workspaceId"],
-        registrationSha256=state.meta["registrationSha256"],
         draftSha256=draft_hash,
-        exposureRegisterSha256=state.meta["exposureRegisterSha256"],
     )
+    if not state.independent:
+        bindings.update(
+            registrationSha256=state.meta["registrationSha256"],
+            exposureRegisterSha256=state.meta["exposureRegisterSha256"],
+        )
     return {
         "protocol.json": data,
         "protocol.json.sha256": f"{pid}  protocol.json\n".encode(),
@@ -254,17 +303,11 @@ def _slice_files(info: Document, data: bytes) -> dict[str, bytes]:
     return {"bars.csv": data, "calendar.json": canonical({**info, "csvSha256": digest(data)})}
 
 
-def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> State:
-    """重建合法操作顺序和每个文件的预期身份。验真不打开原始行情。"""
-    expected = {*FOLDERS, "workspace.json", "draft.json"}
-    if locked:
-        expected.add(".writer")
-    _folder(root, expected)
+def _registered(root: Path, meta: Document, reader: Reader) -> tuple[Document, Document]:
     _folder(root / "exposure", {"archive.json", "extension.json", "register.json"})
     reader = Reader()
     chain = exposure_chain(reader.read(root / "exposure/archive.json"), reader.read(root / "exposure/extension.json"))
     require(reader.read(root / "exposure/register.json") == canonical(chain), "EXPOSURE_CHAIN")
-    meta = _canonical_file(root / "workspace.json")
     require(
         set(meta)
         == {
@@ -293,17 +336,51 @@ def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> Stat
         and reg["corpusVersion"] == meta["corpusVersion"],
         "REGISTRATION_MISMATCH",
     )
+    return reg, index
+
+
+def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> State:
+    """重建合法操作顺序和每个文件的预期身份。验真不打开原始行情。"""
+    meta = workspace_meta(root)
+    if meta["schemaVersion"] == SYNTHETIC:
+        synthetic.validate(meta)
+        try:
+            return _verify(root, meta, locked, recompute)
+        except Invalid as exc:
+            exc.source_kind = "SYNTHETIC_ONLY"
+            raise
+    return _verify(root, meta, locked, recompute)
+
+
+def _verify(root: Path, meta: Document, locked: bool, recompute: bool) -> State:
+    independent = meta["schemaVersion"] == SYNTHETIC
+    folders = SYNTHETIC_FOLDERS if independent else FOLDERS
+    expected = {*folders, "workspace.json", "draft.json"}
+    if locked:
+        expected.add(".writer")
+        _folder(root / ".writer", set())
+    _folder(root, expected)
+    reader = Reader()
+    if independent:
+        reg: Document = {}
+        index: Document = {}
+    else:
+        reg, index = _registered(root, meta, reader)
     draft_raw = reader.read(root / "draft.json")
     draft = decode(draft_raw)
     require(isinstance(draft, dict), "DRAFT")
     evidence = root / "evidence"
-    names = members(evidence, 10)
-    if meta["parentProtocolSha256"] is not None:
+    evidence_names = members(evidence, 10)
+    names = evidence_names.copy()
+    if not independent and meta["parentProtocolSha256"] is not None:
         prior = _canonical_file(evidence / "parent-protocol.json")
         require(identity(prior) == meta["parentProtocolSha256"], "PARENT_PROTOCOL")
-        protocol.validate(prior, reg, identity(chain), prior["parentProtocolSha256"])
+        protocol.validate(prior, reg, meta["exposureRegisterSha256"], prior["parentProtocolSha256"])
         names.remove("parent-protocol.json")
-    require(1 <= len(names) <= 8 and names == {f"{i + 1:04}.json" for i in range(len(names))}, "INCOMPLETE_OPERATION")
+    require(
+        1 <= len(names) <= (6 if independent else 8) and names == {f"{i + 1:04}.json" for i in range(len(names))},
+        "INCOMPLETE_OPERATION",
+    )
     records = []
     for name in sorted(names):
         raw = reader.read(evidence / name, 16 * KIB)
@@ -313,7 +390,11 @@ def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> Stat
     times = [corpus.instant(meta["createdAt"]), *(corpus.instant(r["completedAt"]) for r in records)]
     require(times == sorted(times), "RECEIPT_ORDER")
     state = State(meta, reg, index, draft, records, None)
-    verify_receipt(records[0], 1, None, "workspace.init", init_outputs(meta), {"registration": identity(reg)})
+    if independent:
+        outputs = {"workspace.json": identity(meta), "draft.json": identity({})}
+        verify_receipt(records[0], 1, None, "workspace.init-synthetic", outputs, {})
+    else:
+        verify_receipt(records[0], 1, None, "workspace.init", init_outputs(meta), {"registration": identity(reg)})
     if len(records) == 1:
         require(draft_raw == b"{}", "UNPREPARED_DRAFT")
     if len(records) >= 2:
@@ -321,9 +402,13 @@ def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> Stat
         prepare_reads: Document = {"workspace": meta["workspaceId"]}
         statistical = "template" in records[1]["reads"]
         case = records[1]["reads"].get("example")
-        if statistical:
-            prepare_reads.update(template=protocol.TEMPLATE, example=case)
-        blank = state.blank(case, statistical=statistical)
+        if independent:
+            blank = synthetic.check_template(draft_raw, draft, meta["workspaceId"], case)
+            prepare_reads.update(example=case)
+        else:
+            if statistical:
+                prepare_reads.update(template=protocol.TEMPLATE, example=case)
+            blank = state.blank(case, statistical=statistical)
         verify_receipt(
             records[1],
             2,
@@ -333,8 +418,9 @@ def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> Stat
             prepare_reads,
         )
     if len(records) >= 3:
-        require(("study" in draft) == statistical and draft.get("example") == case, "TEMPLATE_BINDING")
-        protocol.validate(draft, reg, identity(chain), meta["parentProtocolSha256"])
+        if not independent:
+            require(("study" in draft) == statistical and draft.get("example") == case, "TEMPLATE_BINDING")
+            protocol.validate(draft, reg, meta["exposureRegisterSha256"], meta["parentProtocolSha256"])
         state.protocol_id = identity(draft)
         sub = "frozen/" + state.protocol_id
         files = _freeze_files(state, digest(draft_raw))
@@ -350,13 +436,16 @@ def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> Stat
             {"draftSha256": digest(draft_raw)},
         )
     _folder(root / "frozen", {state.protocol_id} if state.protocol_id else set())
-    if recompute:
+    if recompute and not independent:
         require(state.protocol_id and draft["sourceKind"] == "SYNTHETIC_ONLY", "REPLAY_UNAVAILABLE")
     symbols: set[str] = set()
     for number, record in enumerate(records[3:], 4):
         require(state.disposition is None, "WORKSPACE_CLOSED")
+        if independent:
+            expected_action = ("design.requirements", "design.feasibility", "disposition.record")[number - 4]
+            require(record["operation"] == expected_action, "INVALID_ORDER")
         if record["operation"] != "corpus.slice":
-            _verify_operation(root, state, number, record, recompute)
+            _verify_operation(root, state, number, record, recompute and not independent)
             continue
         require(
             "feasibility" not in state.results
@@ -379,7 +468,49 @@ def verify(root: Path, *, locked: bool = False, recompute: bool = False) -> Stat
     _folder(root / "dispositions", {"final"} if state.disposition else set())
     if recompute:
         require("feasibility" in state.results, "REPLAY_UNAVAILABLE")
+        if independent:
+            # 先查完整性，避免把损坏的后续记录误报为旧环境不可复算。
+            _check_runtime(records[3]["reads"], "REPLAY_UNAVAILABLE")
+            sample = samples.stored(draft, {}, root / "runs/feasibility")
+            require(sample.files == samples.generate(draft), "SYNTHETIC_INPUT_MISMATCH")
+            for kind, observed in (("requirements", None), ("feasibility", sample)):
+                require(canonical(_calculate(state, observed)) == canonical(state.results[kind]), "RECOMPUTE_MISMATCH")
+    if not locked:
+        # 验真不能创建读锁。读取期间写者可能已提交回执却在解锁前中断，
+        # 只有同一实例、同一链头且仍无 pending 和写锁时才能返回成功。
+        require(canonical(workspace_meta(root)) == canonical(meta), "WORKSPACE_CHANGED")
+        reader.read(evidence / f"{len(records):04}.json", 16 * KIB, identity(records[-1]))
+        _folder(evidence, evidence_names)
+        _folder(root, expected)
     return state
+
+
+def _check_runtime(request: Document, reason: str) -> None:
+    require(
+        request["implementationSha256"] == implementation_id()
+        and request["runtime"] == runtime()
+        and request["packageVersion"] == package_version(),
+        reason,
+    )
+
+
+@contextmanager
+def _writing(root: Path) -> Iterator[State]:
+    with writer(root) as initial:
+        meta = workspace_meta(root)
+        require(canonical(initial) == canonical(meta), "WORKSPACE_CHANGED")
+        if meta["schemaVersion"] == SYNTHETIC:
+            synthetic.validate(meta)
+        try:
+            state = _verify(root, meta, locked=True, recompute=False)
+            yield state
+        except Invalid as exc:
+            if meta["schemaVersion"] == SYNTHETIC:
+                exc.source_kind = "SYNTHETIC_ONLY"
+            raise
+        except FileExistsError as exc:
+            # 已存在的发布目标和锁由专门的排他原语处理，其他暂存失败是 I/O 故障。
+            raise Invalid("IO_ERROR") from exc
 
 
 def _publish(
@@ -403,7 +534,7 @@ def _publish(
     for name, data in files.items():
         if reserved and name == "request.json":
             require(Reader().read(pending / "reservation.json") == data, "REQUEST_MISMATCH")
-            (pending / "reservation.json").rename(target / name)
+            publish_exclusive(pending / "reservation.json", target / name)
         else:
             put(target / name, data)
     outputs = _file_hashes(folder, files) if folder else {"draft.json": digest(files["draft.json"])}
@@ -415,7 +546,7 @@ def _publish(
     )
     if folder:
         require(not os.path.lexists(root / folder), "OUTPUT_EXISTS")
-        target.rename(root / folder)
+        publish_exclusive(target, root / folder)
         # Windows 可能允许目录改名却无法再打开过长的子路径。读回失败则保留未完成编号。
         for name, data in files.items():
             require(Reader().read(root / folder / name, len(data)) == data, "PUBLISH_MISMATCH")
@@ -423,39 +554,47 @@ def _publish(
         require(Reader().read(root / "draft.json") == b"{}", "DRAFT_CONFLICT")
         (target / "draft.json").replace(root / "draft.json")
         target.rmdir()
-    (pending / "receipt.json").rename(evidence / f"{number:04}.json")
+        require(Reader().read(root / "draft.json") == files["draft.json"], "PUBLISH_MISMATCH")
+    publish_exclusive(pending / "receipt.json", evidence / f"{number:04}.json")
     pending.rmdir()
-    return dict(receiptSha256=record["receiptSha256"], operationNumber=number, files=outputs)
+    publication = dict(receiptSha256=record["receiptSha256"], operationNumber=number, files=outputs)
+    if state.independent:
+        publication["evidenceHeadSha256"] = identity(record)
+    return publication
 
 
 def prepare(root: Path, case: str | None = None) -> Document:
-    with writer(root):
-        state = verify(root, locked=True)
+    with _writing(root) as state:
         require(len(state.receipts) == 1, "ALREADY_PREPARED")
+        reads = dict(workspace=state.meta["workspaceId"], example=case)
+        if not state.independent:
+            reads["template"] = protocol.TEMPLATE
         return _publish(
             root,
             state,
             "protocol.prepare",
             "",
             {"draft.json": canonical(state.blank(case))},
-            {"workspace": state.meta["workspaceId"], "template": protocol.TEMPLATE, "example": case},
+            reads,
         )
 
 
 def freeze(root: Path) -> Document:
-    with writer(root):
-        state = verify(root, locked=True)
+    with _writing(root) as state:
         require(len(state.receipts) == 2, "ALREADY_FROZEN" if state.protocol_id else "NOT_PREPARED")
-        reads = state.receipts[1]["reads"]
-        require(
-            ("study" in state.draft) == ("template" in reads) and state.draft.get("example") == reads.get("example"),
-            "TEMPLATE_BINDING",
-        )
-        protocol.validate(
-            state.draft, state.registration, state.meta["exposureRegisterSha256"], state.meta["parentProtocolSha256"]
-        )
+        if not state.independent:
+            reads = state.receipts[1]["reads"]
+            require(
+                ("study" in state.draft) == ("template" in reads) and state.draft.get("example") == reads.get("example"),
+                "TEMPLATE_BINDING",
+            )
+            protocol.validate(
+                state.draft, state.registration, state.meta["exposureRegisterSha256"], state.meta["parentProtocolSha256"]
+            )
         raw = Reader().read(root / "draft.json")
         require(canonical(decode(raw)) == canonical(state.draft), "DRAFT_CHANGED")
+        if state.independent:
+            require(raw == canonical(state.draft), "NON_CANONICAL_EVIDENCE")
         pid = identity(state.draft)
         record = _publish(
             root,
@@ -469,8 +608,8 @@ def freeze(root: Path) -> Document:
 
 
 def slice_corpus(root: Path, symbol: str) -> Document:
-    with writer(root):
-        state = verify(root, locked=True)
+    with _writing(root) as state:
+        require(not state.independent, "SOURCE_KIND")
         require(state.protocol_id, "PROTOCOL_NOT_FROZEN")
         require(
             state.disposition is None
@@ -557,19 +696,14 @@ def _calculate(state: State, sample: samples.Sample | None) -> Document:
 
 
 def run_design(root: Path, kind: str, *, case: str | None = None, manifest: Path | None = None) -> Document:
-    with writer(root):
-        state = verify(root, locked=True)
+    with _writing(root) as state:
         _admit(state, kind)
         sample = None
         if kind == "feasibility":
             # 不能把不同实现或环境下的设计表静默接到当前观察计算。
             prior = next(r["reads"] for r in state.receipts if r["operation"] == "design.requirements")
-            require(
-                prior["implementationSha256"] == implementation_id()
-                and prior["runtime"] == runtime()
-                and prior["packageVersion"] == package_version(),
-                "DESIGN_RUNTIME_MISMATCH",
-            )
+            require(not state.independent or manifest is None, "SOURCE_KIND")
+            _check_runtime(prior, "DESIGN_RUNTIME_MISMATCH")
             require((case is None) != (manifest is None), "SOURCE_REQUIRED")
             if manifest is not None:
                 sample = samples.external(state.draft, state.slices, manifest)
@@ -579,6 +713,8 @@ def run_design(root: Path, kind: str, *, case: str | None = None, manifest: Path
         else:
             require(case is None and manifest is None, "UNEXPECTED_SAMPLE")
         request = _request(state, kind, sample, implementation_id(), runtime(), package_version())
+        if sample:
+            require(_same_environment(prior, request), "DESIGN_RUNTIME_MISMATCH")
         # 在取得观察数据之前完成的需求声明校验不占研究预算。
         if sample is None:
             result = design.requirements(state.draft)
@@ -596,7 +732,10 @@ def run_design(root: Path, kind: str, *, case: str | None = None, manifest: Path
         if sample:
             files.update(sample.files)
         publication = _publish(root, state, "design." + kind, "runs/" + kind, files, request, reserved=True)
-        return dict(**publication, resultSha256=identity(result), **result)
+        response = dict(**publication, resultSha256=identity(result), **result)
+        if state.independent and sample:
+            response["explanation"] = synthetic.explain(result)
+        return response
 
 
 def _disposition(state: State, decision: str, stamp: str) -> Document:
@@ -626,8 +765,7 @@ def _disposition(state: State, decision: str, stamp: str) -> Document:
 
 
 def record_disposition(root: Path, decision: str) -> Document:
-    with writer(root):
-        state = verify(root, locked=True)
+    with _writing(root) as state:
         value = _disposition(state, decision, now())
         publication = _publish(
             root,
@@ -645,6 +783,10 @@ def record_disposition(root: Path, decision: str) -> Document:
             dispositionSha256=identity(value),
             resultSha256=value["resultSha256"],
         )
+
+
+def _same_environment(first: Document, second: Document) -> bool:
+    return all(first[k] == second[k] for k in ("runtime", "implementationSha256", "packageVersion"))
 
 
 def _verify_operation(root: Path, state: State, number: int, record: Document, recompute: bool) -> None:
@@ -708,6 +850,11 @@ def _verify_operation(root: Path, state: State, number: int, record: Document, r
         and (sample is None or result["sampleId"] == sample.sample_id),
         "RESULT_MISMATCH",
     )
+    if state.independent:
+        require(isinstance(request["packageVersion"], str) and request["packageVersion"], "REQUEST_MISMATCH")
+        if sample:
+            require(_same_environment(state.receipts[3]["reads"], request), "REQUEST_MISMATCH")
+        synthetic.check_result(state.draft, result, sample is not None)
     if recompute:
         require(
             request["runtime"] == runtime()

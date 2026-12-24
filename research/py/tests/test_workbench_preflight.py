@@ -482,12 +482,12 @@ def test_linux_publish_error(tmp_path, monkeypatch, capsys, fault, reason):
     # 故障注入只覆盖系统能力与错误分类。真实竞争由上面的跨进程测试验证。
     def fail(*args):
         assert args[-1] == 1
-        preflight.ctypes.set_errno(fault)
+        preflight.evidence.ctypes.set_errno(fault)
         return -1
 
     monkeypatch.setattr(preflight, "sys", SimpleNamespace(platform="linux"))
     library = SimpleNamespace() if fault == "no_symbol" else SimpleNamespace(renameat2=fail)
-    monkeypatch.setattr(preflight.ctypes, "CDLL", lambda *a, **kw: library)
+    monkeypatch.setattr(preflight.evidence.ctypes, "CDLL", lambda *a, **kw: library)
     path = tmp_path / "input.json"
     path.write_bytes(encode(hypothesis()))
     before = snapshot(tmp_path)

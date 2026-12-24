@@ -35,6 +35,8 @@ CONTRACTS = {"frozenExport": "frozen-research-export.v1", "artifact": "python-fa
 WORKBENCH = {
     "corpusRegistration": "research-corpus-registration.v1",
     "workspace": "research-workspace.v1",
+    "syntheticWorkspace": "research-synthetic-workspace.v1",
+    "syntheticProtocol": "research-synthetic-protocol.v1",
     "exposureRegister": "research-exposure.v1",
     "researchProtocol": "research-protocol.v1",
     "designInput": "research-design-input.v1",
@@ -54,6 +56,8 @@ def workbench_contracts(files: dict[str, bytes]) -> dict:
         "workspace": {"initialize": "workspace", "exposure_chain": "exposureRegister",
                       "_disposition": "researchDisposition"},
         "protocol": {"template": "researchProtocol"},
+        "synthetic": {"metadata": "syntheticWorkspace", "validate": "syntheticWorkspace",
+                      "template": "syntheticProtocol"},
         "preflight": {"_input": "designInput", "_record": "designPreflight"},
         "samples": {"manifest": "pairedSample"},
         "evidence": {"receipt": "evidence", "verify_receipt": "evidence"},
@@ -65,6 +69,25 @@ def workbench_contracts(files: dict[str, bytes]) -> dict:
         tree = ast.parse(files.get(SRC + f"nq_research/workbench/{module}.py", b""))
         constants = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
                      and isinstance(n.value, ast.Constant) for t in n.targets if isinstance(t, ast.Name)}
+        if module == "evidence" and (
+                constants.get("SYNTHETIC") != WORKBENCH["syntheticWorkspace"]
+                or constants.get("REGISTERED") != WORKBENCH["workspace"]):
+            raise ValueError("WORKBENCH_CONTRACT_MISMATCH: workspace schema")
+        if module == "synthetic":
+            # 校验器必须同时核对持久协议的版本与从实例、案例重建的完整模板。
+            verifiers = [f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "check_template"]
+            rebuild = ast.parse("expected = template(workspace_id, case)").body[0]
+            if len(verifiers) != 1 or ast.dump(verifiers[0].body[0]) != ast.dump(rebuild):
+                raise ValueError("WORKBENCH_CONTRACT_MISMATCH: syntheticProtocol template")
+            checks = [s.value for s in verifiers[0].body if isinstance(s, ast.Expr)
+                      and isinstance(s.value, ast.Call) and isinstance(s.value.func, ast.Name)
+                      and s.value.func.id == "require" and s.value.args]
+            expected = [f"draft.get('schemaVersion') == {WORKBENCH['syntheticProtocol']!r}",
+                        "raw == canonical(expected)"]
+            if (len(verifiers[0].body) != 4
+                    or [ast.dump(n.args[0]) for n in checks] != [ast.dump(ast.parse(s, mode="eval").body) for s in expected]
+                    or ast.dump(verifiers[0].body[-1]) != ast.dump(ast.parse("return expected").body[0])):
+                raise ValueError("WORKBENCH_CONTRACT_MISMATCH: syntheticProtocol")
         if module == "design" and constants.get("METHOD") != WORKBENCH["statisticalMethod"]:
             raise ValueError("WORKBENCH_CONTRACT_MISMATCH: METHOD")
         for function, key in fields.items():
