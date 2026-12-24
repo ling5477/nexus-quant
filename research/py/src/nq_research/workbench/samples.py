@@ -126,6 +126,9 @@ def _validate_source(p: Document, slices: Document, raw: bytes) -> Document:
     for key in ("firstDate", "lastDate", "lastLabelAvailableAt"):
         require(source.get(key) == expected[key], "SEALED_WINDOW")
     require(canonical(source) == canonical(expected), "SAMPLE_BINDING")
+    if p["sourceKind"] == "SYNTHETIC_ONLY":
+        require(source["upstreamEvidenceSha256"] == examples.generator_id(p), "GENERATOR_BINDING")
+        require(raw == canonical(expected), "NON_CANONICAL_EVIDENCE")
     return source
 
 

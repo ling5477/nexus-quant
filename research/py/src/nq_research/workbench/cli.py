@@ -39,7 +39,7 @@ def parser() -> Parser:
     groups = root.add_subparsers(required=True)
     for group, verbs in (
         ("corpus", ("verify", "slice")),
-        ("workspace", ("init",)),
+        ("workspace", ("init", "init-synthetic")),
         ("protocol", ("prepare", "freeze")),
         ("design", ("requirements", "feasibility", "preflight", "verify-preflight")),
         ("disposition", ("record",)),
@@ -98,6 +98,9 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
     if args.operation == "corpus.verify":
         return "VERIFIED", corpus.register(args.manifest, args.expect_sha256, args.out), sorted(corpus.OUTPUTS)
     root = args.workspace
+    if args.operation == "workspace.init-synthetic":
+        info = workspace.initialize_synthetic(root)
+        return "INITIALIZED", info, ["workspace.json", "draft.json", "evidence/0001.json"]
     if args.operation == "workspace.init":
         info = workspace.initialize(root, args.registration, args.exposure, args.parent_protocol)
         return (
@@ -115,13 +118,26 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
         )
     if args.operation == "evidence.verify":
         state = workspace.verify(root, recompute=args.recompute)
+        info = {}
+        if state.independent:
+            info["sourceKind"] = "SYNTHETIC_ONLY"
+        else:
+            info.update(
+                registrationSha256=state.meta["registrationSha256"],
+                exposureRegisterSha256=state.meta["exposureRegisterSha256"],
+            )
+        if state.protocol_id and "study" in state.draft:
+            info.update(
+                sourceKind=state.draft["sourceKind"],
+                resultHashes={name: identity(value) for name, value in state.results.items()},
+                dispositionSha256=identity(state.disposition) if state.disposition else None,
+            )
         return (
             "VERIFIED",
             dict(
                 workspaceId=state.meta["workspaceId"],
                 protocolId=state.protocol_id,
-                registrationSha256=state.meta["registrationSha256"],
-                exposureRegisterSha256=state.meta["exposureRegisterSha256"],
+                **info,
                 verifiedFiles=sorted(
                     {
                         name
@@ -134,15 +150,6 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
                 verification="SYNTHETIC_RECOMPUTED" if args.recompute else "BYTE_AND_REFERENCE_CLOSURE",
                 operations=len(state.receipts),
                 evidenceHeadSha256=identity(state.receipts[-1]),
-                **(
-                    dict(
-                        sourceKind=state.draft["sourceKind"],
-                        resultHashes={name: identity(value) for name, value in state.results.items()},
-                        dispositionSha256=identity(state.disposition) if state.disposition else None,
-                    )
-                    if state.protocol_id and "study" in state.draft
-                    else {}
-                ),
             ),
             [],
         )
@@ -170,11 +177,19 @@ def dispatch(args: argparse.Namespace) -> tuple[str, Document, list[str]]:
 def main(argv: Sequence[str]) -> int:
     op = "workbench"
     standalone = len(argv) >= 2 and argv[0] == "design" and argv[1] in ("preflight", "verify-preflight")
+    source = "ASSUMPTION_ONLY" if standalone else "UNKNOWN"
     code = 0
     reason = ""
     result: Document = {}
     outputs: list[str] = []
     try:
+        if tuple(argv[:2]) == ("workspace", "init-synthetic"):
+            source = "SYNTHETIC_ONLY"
+            op = "workspace.init-synthetic"
+        options = [token.partition("=")[0] for token in argv if token.startswith("--")]
+        options = [key for key in options if key != "--exposure"]
+        if len(set(options)) != len(options):
+            raise UsageError
         args = parser().parse_args(argv)
         op = args.operation
         status, result, outputs = dispatch(args)
@@ -184,6 +199,7 @@ def main(argv: Sequence[str]) -> int:
     except UsageError:
         code, status, reason = 2, "CLI_USAGE_ERROR", "CLI_USAGE_ERROR"
     except Invalid as exc:
+        source = getattr(exc, "source_kind", source)
         code, status, reason = 1, "FAILED", str(exc)
         if reason == "REPLAY_UNAVAILABLE":
             status = reason
@@ -195,6 +211,8 @@ def main(argv: Sequence[str]) -> int:
         code, status, reason = 1, "FAILED", "INVALID_INPUT"
     if reason:
         print(f"{op}: {reason}", file=sys.stderr)
+    if not reason and source == "UNKNOWN":
+        source = "OFFLINE_CORPUS"
     print(
         json.dumps(
             dict(
@@ -202,7 +220,7 @@ def main(argv: Sequence[str]) -> int:
                 operation=op,
                 status=status,
                 reasonCodes=[reason] if reason else result.get("reasonCodes", []),
-                sourceKind=result.get("sourceKind", "ASSUMPTION_ONLY" if standalone else "OFFLINE_CORPUS"),
+                sourceKind=result.get("sourceKind", source),
                 hashes={k: v for k, v in result.items() if k.endswith(("Id", "Sha256")) and v},
                 outputs=outputs,
                 result=result,

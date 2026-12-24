@@ -27,6 +27,21 @@ class WorkbenchPackagingTest(unittest.TestCase):
             [*PROTOCOL_FREEZE, "--workspace", "$ws"],
         ])
 
+    def test_independent_example_arguments(self):
+        readme = Path(__file__).resolve().parents[3] / "research/py/README.md"
+        text = readme.read_text(encoding="utf-8").split("## 开发版新增 · 从空目录", 1)[1].split("## 离线研究工作台", 1)[0]
+        for command in (
+            "workspace init-synthetic --workspace ./iid",
+            "@('workspace','init-synthetic','--workspace',$ws)",
+            "@('protocol','prepare','--workspace',$ws,'--example',$CaseName)",
+            "@('design','feasibility','--workspace',$ws,'--example',$CaseName)",
+            "'--decision','CLOSE_SYNTHETIC'", "'--recompute'",
+            "Invoke-SyntheticCase iid FEASIBLE 0",
+            "Invoke-SyntheticCase constant INSUFFICIENT_EVIDENCE 3 ZERO_VARIANCE",
+            "Invoke-SyntheticCase overlap METHOD_NOT_APPLICABLE 4 UNSUPPORTED_TIME_STRUCTURE",
+        ):
+            self.assertIn(command, text.replace(".\\iid", "./iid"))
+
     def test_isolated_probe_keeps_architecture_but_not_import_overrides(self):
         from argparse import Namespace
         from test_installed_workbench import Qualification
@@ -49,6 +64,8 @@ class WorkbenchPackagingTest(unittest.TestCase):
         actual = companion.workbench_contracts(files)
         self.assertEqual(actual, {
             "corpusRegistration": "research-corpus-registration.v1", "workspace": "research-workspace.v1",
+            "syntheticWorkspace": "research-synthetic-workspace.v1",
+            "syntheticProtocol": "research-synthetic-protocol.v1",
             "exposureRegister": "research-exposure.v1", "researchProtocol": "research-protocol.v1",
             "designInput": "research-design-input.v1", "designPreflight": "research-design-preflight.v1",
             "pairedSample": "research-paired-sample.v1", "statisticalMethod": "DAILY_PAIRED_CAPACITY_V1",
@@ -64,6 +81,23 @@ class WorkbenchPackagingTest(unittest.TestCase):
             key = companion.SRC + "nq_research/workbench/" + module + ".py"
             for raw in (b"", files[key].replace(token, b"unknown", 1)):
                 with self.subTest(module=module), self.assertRaisesRegex(ValueError, "CONTRACT"):
+                    companion.workbench_contracts({**files, key: raw})
+
+        synthetic = companion.SRC + "nq_research/workbench/synthetic.py"
+        bypass = files[synthetic].replace(b"expected = template(workspace_id, case)", b"expected = draft")
+        with self.assertRaisesRegex(ValueError, "CONTRACT"):
+            companion.workbench_contracts({**files, synthetic: bypass})
+        for module, token in (("synthetic", b"research-synthetic-workspace.v1"),
+                              ("synthetic", b"research-synthetic-protocol.v1"),
+                              ("evidence", b"research-synthetic-workspace.v1"),
+                              ("evidence", b"research-workspace.v1"),
+                              ("synthetic", b"raw == canonical(expected)")):
+            key = companion.SRC + "nq_research/workbench/" + module + ".py"
+            parts = files[key].split(token)
+            self.assertGreater(len(parts), 1)
+            for index in range(1, len(parts)):
+                raw = token.join(parts[:index]) + b"False" + token.join(parts[index:])
+                with self.subTest(module=module, token=token, index=index), self.assertRaisesRegex(ValueError, "CONTRACT"):
                     companion.workbench_contracts({**files, key: raw})
 
     def test_wheel_matches_exact_production_set_entry_and_record(self):

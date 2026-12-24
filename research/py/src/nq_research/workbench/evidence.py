@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import ctypes
+import errno
 import hashlib
+import sys
 import json
 import os
 import platform
@@ -32,6 +35,8 @@ TOTAL = 64 * MIB
 class Invalid(ValueError):
     """仅使用受控错误码跨越 CLI 边界。"""
 
+    source_kind: str
+
 
 def require(ok: object, code: str = "INVALID_INPUT") -> None:
     if not ok:
@@ -53,8 +58,9 @@ def identity(value: object) -> str:
 def implementation_id() -> str:
     # 指纹只绑定计算与验真代码，不混入本机路径和运行时间。
     root = Path(__file__).parent
-    names = ("design", "dependence", "samples", "examples", "protocol", "workspace", "evidence", "cli", "corpus")
+    names = ("design", "dependence", "samples", "examples", "protocol", "workspace", "evidence", "cli", "corpus", "synthetic")
     hashes = {name: digest(Reader().read(root / (name + ".py"))) for name in names}
+    hashes["dataset/frozen"] = digest(Reader().read(root.parent / "dataset/frozen.py"))
     hashes["factors/numeric"] = digest(Reader().read(root.parent / "factors/numeric.py"))
     return identity(hashes)
 
@@ -212,6 +218,44 @@ def write_doc(path: Path, value: object) -> None:
     put(path, canonical(value))
 
 
+def local_path(path: Path) -> None:
+    require(not path.drive or path.is_absolute(), "UNSAFE_PATH")
+    if sys.platform == "win32":
+        require(not path.absolute().drive.startswith("\\"), "UNSAFE_PATH")
+        is_reserved = getattr(os.path, "isreserved", None)
+        require(not (is_reserved(path) if is_reserved else path.is_reserved()), "UNSAFE_PATH")
+        # 映射盘即使看起来有本机盘符，也不能作为离线输入或输出。
+        require(ctypes.windll.kernel32.GetDriveTypeW(path.absolute().anchor) in (2, 3, 6), "UNSAFE_PATH")
+
+
+def rename_exclusive(stage: Path, output: Path, *, platform_name: str = sys.platform) -> None:
+    # Windows 的普通改名已拒绝替换。Linux 普通改名能覆盖空目录，必须由内核同时检查并发布。
+    if platform_name == "win32":
+        stage.rename(output)
+        return
+    require(platform_name == "linux", "ATOMIC_PUBLISH_UNAVAILABLE")
+    rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+    if rename is None:
+        raise Invalid("ATOMIC_PUBLISH_UNAVAILABLE")
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    at_fdcwd, rename_noreplace = -100, 1
+    if rename(at_fdcwd, os.fsencode(stage), at_fdcwd, os.fsencode(output), rename_noreplace) != 0:
+        error = ctypes.get_errno()
+        if error in (errno.ENOSYS, errno.EOPNOTSUPP, errno.EINVAL):
+            raise Invalid("ATOMIC_PUBLISH_UNAVAILABLE")
+        raise OSError(error, os.strerror(error))
+
+
+def publish_exclusive(stage: Path, output: Path) -> None:
+    try:
+        rename_exclusive(stage, output)
+    except OSError as exc:
+        if exc.errno in (errno.EEXIST, errno.ENOTEMPTY):
+            raise Invalid("OUTPUT_EXISTS") from exc
+        raise
+
+
 @contextmanager
 def fresh_directory(output: Path) -> Iterator[Path]:
     """同卷暂存，发布前出现错误不会把半成品暴露为注册或工作空间。"""
@@ -223,7 +267,7 @@ def fresh_directory(output: Path) -> Iterator[Path]:
         stage.mkdir()
         yield stage
         require(not os.path.lexists(output), "OUTPUT_EXISTS")
-        stage.rename(output)
+        publish_exclusive(stage, output)
 
 
 def receipt(number: int, action: str, previous: str | None, files: dict[str, str], reads: Document) -> Document:
@@ -267,11 +311,24 @@ def verify_receipt(
     require(canonical(record) == canonical({**body, "receiptSha256": identity(body)}), "RECEIPT_MISMATCH")
 
 
-@contextmanager
-def writer(root: Path) -> Iterator[None]:
+REGISTERED = "research-workspace.v1"
+SYNTHETIC = "research-synthetic-workspace.v1"
+
+
+def workspace_meta(root: Path) -> Document:
+    local_path(root)
     checked(root, directory=True)
-    # 在创建锁之前拒绝误传的原始归档、注册目录或未初始化目录。
-    require(document(root / "workspace.json").get("schemaVersion") == "research-workspace.v1", "WORKSPACE_REQUIRED")
+    raw = Reader().read(root / "workspace.json")
+    meta = decode(raw)
+    require(isinstance(meta, dict) and raw == canonical(meta), "NON_CANONICAL_EVIDENCE")
+    require(meta.get("schemaVersion") in (REGISTERED, SYNTHETIC), "WORKSPACE_REQUIRED")
+    return meta
+
+
+@contextmanager
+def writer(root: Path) -> Iterator[Document]:
+    # 加锁前限定来源，锁内再次核对整个实例，禁止并发换成另一类工作区。
+    meta = workspace_meta(root)
     require(not members(root / "dispositions", 1), "WORKSPACE_CLOSED")
     lock = root / ".writer"
     try:
@@ -279,6 +336,6 @@ def writer(root: Path) -> Iterator[None]:
     except FileExistsError as exc:
         raise Invalid("WORKSPACE_BUSY") from exc
     try:
-        yield
+        yield meta
     finally:
         lock.rmdir()

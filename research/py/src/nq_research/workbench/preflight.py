@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ctypes
 import errno
 import os
 import re
@@ -125,32 +124,11 @@ def _summary(record: Document, raw: bytes) -> Document:
 
 
 def _local(path: Path) -> None:
-    require(not path.drive or path.is_absolute(), "UNSAFE_PATH")
-    if sys.platform == "win32":
-        require(not path.absolute().drive.startswith("\\"), "UNSAFE_PATH")
-        is_reserved = getattr(os.path, "isreserved", None)
-        require(not (is_reserved(path) if is_reserved else path.is_reserved()), "UNSAFE_PATH")
-        # 映射盘即使看起来有本机盘符，也不能作为离线输入或输出。
-        require(ctypes.windll.kernel32.GetDriveTypeW(path.absolute().anchor) in (2, 3, 6), "UNSAFE_PATH")
+    evidence.local_path(path)
 
 
 def _rename_exclusive(stage: Path, output: Path) -> None:
-    # Windows 的普通改名已拒绝替换。Linux 普通改名能覆盖空目录，必须由内核同时检查并发布。
-    if sys.platform == "win32":
-        stage.rename(output)
-        return
-    require(sys.platform == "linux", "ATOMIC_PUBLISH_UNAVAILABLE")
-    rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
-    if rename is None:
-        raise evidence.Invalid("ATOMIC_PUBLISH_UNAVAILABLE")
-    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
-    rename.restype = ctypes.c_int
-    at_fdcwd, rename_noreplace = -100, 1
-    if rename(at_fdcwd, os.fsencode(stage), at_fdcwd, os.fsencode(output), rename_noreplace) != 0:
-        error = ctypes.get_errno()
-        if error in (errno.ENOSYS, errno.EOPNOTSUPP, errno.EINVAL):
-            raise evidence.Invalid("ATOMIC_PUBLISH_UNAVAILABLE")
-        raise OSError(error, os.strerror(error))
+    evidence.rename_exclusive(stage, output, platform_name=sys.platform)
 
 
 def _publish(output: Path, raw: bytes) -> None:

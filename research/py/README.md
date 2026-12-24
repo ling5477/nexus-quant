@@ -77,7 +77,104 @@
 - 输出父目录须已存在，目标子目录须全新。另行可信保存首次输出的摘要和匹配的计算环境。日后只执行复核命令，`$trusted` 取自独立保存的摘要，不得从待验文件重新生成。复核成功返回 `VERIFIED` 和 0，原裁决见 `result.status`。摘要不能证明作者或假设可信。运行时、包版本或实现不同会返回 `REPLAY_UNAVAILABLE` 和 1。文件、输入或身份错误退出 1，用法错误退出 2。
 - 该文件不能用于协议冻结、样本准入或处置。旧工作区的普通验真规则不变。实现变更后，旧计算证据的严格复算需保留匹配的原环境和代码。
 
-## 离线研究工作台
+## 开发版新增 · 从空目录完成三次独立演练
+
+使用包含 `workspace init-synthetic` 的开发源码和匹配的 Python、NumPy 2.3.5。正式 v1.0.8 不含这个入口。无需网络、注册、暴露原件、历史工作区或 preflight 文件。这里的协议和数据都由固定案例生成，个人事前设计的结果不能导入、换取观察资格或证明策略有效。
+
+在 PowerShell 7.4 中从源码的 `research/py` 目录执行下列准备命令，然后切换到任意**已存在的本地空目录**。若已经配置了同一开发环境的模块路径，可直接从空目录开始。安装了对应开发版控制台时，`nq-research workbench workspace init-synthetic --workspace .\iid` 等价于 `python -m nq_research workbench workspace init-synthetic --workspace .\iid`，两种入口只选一种。用 `python -m nq_research workbench workspace --help` 查看子命令。
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path -LiteralPath ./src).Path
+$env:PYTHONUTF8 = '1'
+```
+
+### 先跑 IID
+
+把下段函数和最后一行一起粘贴到空目录的会话中。每条命令启动独立进程，预期的退出码 3 和 4 仍要继续关闭。发生异常时保留整个现场，不清锁、不删 pending、不在同一目录重试。
+
+```powershell
+function Invoke-SyntheticStep([string[]]$Command, [string]$Status, [int]$Code = 0, [string]$Reason = '') {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $raw = @(python -m nq_research workbench @Command)
+    $rc = $LASTEXITCODE
+    if ($rc -ne $Code -or $raw.Count -ne 1) { throw "意外退出码或输出行数 $rc" }
+    $reply = $raw[0] | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+    if ($reply.schemaVersion -cne 'workbench-response.v1' -or $reply.sourceKind -cne 'SYNTHETIC_ONLY' -or
+        $reply.operation -cne ($Command[0] + '.' + $Command[1]) -or $reply.status -cne $Status -or
+        $reply.reasonCodes -isnot [array] -or $reply.reasonCodes.Count -ne [int]($Reason.Length -gt 0) -or
+        ($reply.reasonCodes -join ',') -cne $Reason) { throw '操作、来源、状态或原因不符' }
+    return $reply.result
+}
+function Test-SyntheticHead([string]$CaseName, [string]$Expected) {
+    if ($Expected -cnotmatch '^[0-9a-f]{64}$') { throw '缺少独立保存的末头' }
+    foreach ($strict in @($false, $true)) {
+        $command = @('evidence','verify','--workspace',"./$CaseName")
+        $mode = 'BYTE_AND_REFERENCE_CLOSURE'
+        if ($strict) { $command += '--recompute'; $mode = 'SYNTHETIC_RECOMPUTED' }
+        $v = Invoke-SyntheticStep $command VERIFIED
+        if ($v.operations -ne 6 -or $v.verification -cne $mode -or $v.evidenceHeadSha256 -cne $Expected) {
+            throw '证据头、操作数或验证模式不符'
+        }
+        "$CaseName $($v.verification)  6 条回执  $($v.evidenceHeadSha256)"
+    }
+}
+function Invoke-SyntheticCase([string]$CaseName, [string]$Verdict, [int]$Code, [string]$Reason = '') {
+    $ErrorActionPreference = 'Stop'
+    $ws = "./$CaseName"
+    $anchor = "./$CaseName.head"
+    if ((Test-Path -LiteralPath $ws) -or (Test-Path -LiteralPath $anchor)) { throw '请使用新目录和新末头文件' }
+    $null = Invoke-SyntheticStep @('workspace','init-synthetic','--workspace',$ws) INITIALIZED
+    $null = Invoke-SyntheticStep @('protocol','prepare','--workspace',$ws,'--example',$CaseName) PREPARED
+    $null = Invoke-SyntheticStep @('protocol','freeze','--workspace',$ws) FROZEN
+    $plan = Invoke-SyntheticStep @('design','requirements','--workspace',$ws) DESIGN_READY
+    "$CaseName 可用日对 $($plan.capacity.availableCalendar)，所需有效日对 $($plan.capacity.requiredEffective)"
+    $obs = Invoke-SyntheticStep @('design','feasibility','--workspace',$ws,'--example',$CaseName) $Verdict $Code $Reason
+    $obs.status
+    $obs.explanation
+    $close = Invoke-SyntheticStep @('disposition','record','--workspace',$ws,'--decision','CLOSE_SYNTHETIC') RECORDED
+    $head = (Get-FileHash -LiteralPath "$ws/evidence/0006.json" -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($head -cne $close.evidenceHeadSha256) { throw '末回执摘要不符' }
+    $null = New-Item -ItemType File -Path $anchor -Value $head -ErrorAction Stop
+    Test-SyntheticHead $CaseName $head
+}
+Invoke-SyntheticCase iid FEASIBLE 0
+```
+
+三例的事前假设都给出 729 个可用日对，需要 467 个有效日对。IID 的两列各观察 333 日，SYN_B 是 SYN_A 同源列的两倍，不能相加。每列只有约 283.49 个观察有效日对。按当前依赖估计，需要 549 个可用日对，未来 729 日投影约 620.61 个有效日对。因此 FEASIBLE 只表示假设下的未来容量足够。分列统计见 `runs/feasibility/result.json`。中文说明仅用于展示，不计入 resultSha256。原均值和经济置信区间均不可用，市场独立性未确立，任何裁决都不授权交易。
+
+### 再用两个新目录对照
+
+```powershell
+Invoke-SyntheticCase constant INSUFFICIENT_EVIDENCE 3 ZERO_VARIANCE
+Invoke-SyntheticCase overlap METHOD_NOT_APPLICABLE 4 UNSUPPORTED_TIME_STRUCTURE
+```
+
+常数列无法估计不确定性，不能解释成零风险。重叠例每 24 小时取一次 48 小时标签，方法不适用，保留 `series={}`。即使 CSV 与 IID 相同，协议、样本声明与样本身份也不同。两种结果都已消耗唯一观察机会，不缩短标签或换例重试。
+
+### 次日只读复查
+
+将三个工作区外的 `.head` 文件另存到可信位置，保留匹配的源码、包版本和运行环境。末头覆盖含自摘要的完整 0006 文件，不能用其中的 receiptSha256 代替。次日在原父目录恢复相同环境，只重新加载上面的函数定义，用独立保存的头文件执行下段，不运行初始化或演练。普通验真核对文件和引用，严格复算重建样本并重算两种结果，二者均不改变裁决。缺少完整观察或运行环境不匹配时严格复算返回 REPLAY_UNAVAILABLE 和 1。普通验真无法独立证明作者或排除整链替换。
+
+```powershell
+foreach ($case in 'iid','constant','overlap') {
+    $trusted = (Get-Content -Raw -LiteralPath "./$case.head" -ErrorAction Stop).Trim()
+    Test-SyntheticHead $case $trusted
+}
+```
+
+### 真实研究前还缺哪些证据
+
+| 申报或假设 | 需要另行核实的真实材料 |
+| --- | --- |
+| 数据来源与版本 | 原始清单、来源版本、独立摘要和上游生成记录 |
+| 可用日对与相关性 | UTC 日历、缺日、预热、决策与执行时点、标签首次可见时点和重叠情况 |
+| 效应、波动与成本 | 配对两腿、相同权重、手续费与滑点、中心化方法、原始经济量和估计依据 |
+| 独立性与评价 | 历史暴露记录、封存窗口和未触碰证明 |
+| 比较与尝试 | 冻结协议、比较族、参数变体、尝试及停止预算 |
+
+合成演练不提供这些真实证据。整体复制保留原实例身份，另起合成目录也不会增加真实研究的预算。
+
+## 离线研究工作台 · 已注册用户
 
 工作台支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码或独立安装环境。已发布的 1.0.7 包不含本增量。安装 1.0.8 时需核对 ZIP 摘要、提交和安装回执。可将每行的 `python -m nq_research` 换成同环境的 `nq-research`，或在仓库外使用虚拟环境的绝对路径执行 `python.exe -I -m nq_research`。
 
@@ -121,7 +218,7 @@ python -m nq_research workbench evidence verify --workspace $ws
 
 stdout 每次返回一个 JSON，错误详情写入 stderr。退出码 0 表示操作成功，1 表示输入、身份、冲突或文件错误，2 表示命令用法错误，3 表示缺证，4 表示方法不适用。3 和 4 均有可验证的结果。保留 corpusId、registrationSha256、workspaceId、protocolId 与最后的 evidenceHeadSha256 到独立可信位置。验真覆盖已登记的本地快照、成员、顺序、切片范围和回执。目录锁或 pending 残留会阻止继续发布，先保存现场并核查写者状态，勿删除记录或覆盖重试。整体替换需依靠外部可信摘要识别。
 
-### 合成演练
+### 已注册工作区中的合成演练
 
 复用上述注册和两份暴露原件，分别运行三个全新的工作区。以下 PowerShell 7.4 示例检查每次退出码。每个工作区的请求、样本和结果位于 runs 下，处置位于 dispositions/final。合成数据只使用独立虚拟序列。两个序列为固定倍数关系，不能作为独立市场。
 
