@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE
+accepted_batch=NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=3906099ce21a7c8b5362d8af3681add20e86282f
-accepted_batch_acceptance_head=3906099ce21a7c8b5362d8af3681add20e86282f
-accepted_batch_ci_run=51558805131
-work_batch=NQ-V109-IMPLEMENTATION-02-SYNTHETIC-WORKSPACE
+accepted_batch_implementation_commit=403996d0e137b196bb97fb173c086dbb1ce1a313
+accepted_batch_acceptance_head=403996d0e137b196bb97fb173c086dbb1ce1a313
+accepted_batch_ci_run=51922496027
+work_batch=NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=3906099ce21a7c8b5362d8af3681add20e86282f
-work_batch_ci_run=51558805131
-next_action=NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION
+work_batch_commit=403996d0e137b196bb97fb173c086dbb1ce1a313
+work_batch_ci_run=51922496027
+next_action=NQ-V109-RELEASE-READINESS
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -43,7 +43,15 @@ nq-current-authority:end -->
 
 V109-01 仅评估用户申报的假设。V109-02 仅提供[固定合成演练](../../research/py/README.md)，无需维护者资料。独立合成工作区与已注册语料隔离。IID 的 `FEASIBLE` 只表示虚拟条件下容量足够，不能证明策略盈利、真实市场样本有效或交易准入。Constant 因零方差返回 `INSUFFICIENT_EVIDENCE`（退出码 3），Overlap 因标签重叠返回 `METHOD_NOT_APPLICABLE`（退出码 4）。两者都是有效观察裁决，均消耗唯一一次尝试。三例均只能以 `CLOSE_SYNTHETIC` 关闭。
 
-正式发行仍为 v1.0.8 / V58，已发布的包不含 V109-01 和 V109-02 新增入口。评价窗继续封存，未新增正式回测。下一项为 V109-03 Windows Companion 离线安装与安装后验收，状态为 `NOT_STARTED`。[路线](ROADMAP.md)
+## V109 Windows Companion 离线安装
+
+**V109-03 = ACCEPTED / CI_GREEN**。实现与验收提交均为 `403996d0e137b196bb97fb173c086dbb1ce1a313`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/51922496027) 首次运行 9/9 成功。Ubuntu 研究测试 209 项通过、17 项跳过。Companion 15 项通过，公共安装驱动 6 项通过，另 1 项仅适用于 Windows，已在本地 Windows 通过。
+
+未发布开发候选在 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4 下完成[全新离线安装](../../research/py/INSTALL.md)，使用 NumPy 2.3.5。控制台与模块双入口验证通过个人设计 8/8、合成研究 48/48、跨入口复核 12/12、旧用户兼容 28/28。另核对 130 条受测 Python 进程观察记录。整机物理断网和系统级全量活动为 `NOT_VERIFIED`。
+
+正式发行仍为 v1.0.8 / V58，已发布的包不含 V109-01 和 V109-02 新增入口。内部候选沿用 1.0.8，来源映射未签名，正式 v1.0.9 资产资格为 `NOT_RUN`。个人设计和合成裁决均不证明盈利或授权交易。评价窗继续封存，未新增正式回测。
+
+**V109_FEATURE_DEVELOPMENT = COMPLETE**。下一项为 `NQ-V109-RELEASE-READINESS / NOT_STARTED`。[路线](ROADMAP.md)
 
 ## v1.0.8 正式发行
 
