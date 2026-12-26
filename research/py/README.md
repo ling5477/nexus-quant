@@ -7,7 +7,7 @@
 - 只处理本地研究数据、特征实验、批量实验与离线回测辅助。
 - 不接入 live trading / auth / recovery / ledger 主链。
 - 不作为 Java / Python runtime bridge。
-- 正式安装包位于 `src/nq_research/`，通过 `python -m nq_research` 或安装后的 `nq-research` script 运行。
+- 开发源码位于 `src/nq_research/`，通过 `python -m nq_research` 或安装后的 `nq-research` script 运行。
 - 未安装时从本目录运行 `python -m nq_research`，由顶层 `nq_research/__main__.py` 兼容启动器转到同一个 CLI。
 
 当前结构：
@@ -20,18 +20,52 @@
 - `src/nq_research/reporting/`：离线运行摘要。
 - `src/nq_research/workbench/` 负责离线归档注册、协议冻结、探索切片与证据验真。
 
+## 使用已安装的环境
+
+先按 ZIP 根目录 INSTALL.md 安装。以下公共示例适用于含独立入口的开发候选，已发布的 v1.0.8 不含这些入口。退出后仍从含 venv 的父目录打开 PowerShell 7.4，选择 console 或 module。输入一个已存在的本地空目录作为研究目录，必须在包、解释器和仓库外。复核时选原研究目录。每个会话的命令、退出码、原始输出和错误单独保存在安装父目录的 session 子目录中。不要把含个人假设的回执公开。
+
+<!-- offline:session -->
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$env:PYTHONHOME = $env:PYTHONPATH = $null
+$env:PYTHONNOUSERSITE = '1'
+$env:PYTHONUTF8 = '1'
+$Python = (Resolve-Path -LiteralPath ./venv/Scripts/python.exe).Path
+$Console = (Resolve-Path -LiteralPath ./venv/Scripts/nq-research.exe).Path
+$Entry = Read-Host 'console 或 module'
+if ($Entry -cnotin 'console','module') { throw '入口错误' }
+$Journal = (New-Item -ItemType Directory -Path ("session-" + [guid]::NewGuid())).FullName
+$utf8 = [Text.UTF8Encoding]::new($false)
+Set-Location -LiteralPath (Read-Host '研究目录完整路径')
+function Invoke-Installed([string[]]$Command) {
+    $file = Join-Path $Journal ([guid]::NewGuid().ToString())
+    $exe, $opts = $Console, @('workbench')
+    if ($Entry -ceq 'module') { $exe, $opts = $Python, @('-I','-m','nq_research','workbench') }
+    $opts += $Command
+    & $exe @opts 1> "$file.out" 2> "$file.err"
+    $rc = $LASTEXITCODE
+    $record = @{ executable=$exe; arguments=$opts; exitCode=$rc }
+    $record | ConvertTo-Json | Set-Content -LiteralPath "$file.json" -Encoding utf8NoBOM
+    if ($rc -notin 0,3,4 -or (Get-Item "$file.err").Length) { throw "命令失败 $rc，检查 $file.err" }
+    $reply = Get-Content -Raw -Encoding utf8 "$file.out" | ConvertFrom-Json -AsHashtable
+    if ($reply.schemaVersion -cne 'workbench-response.v1' -or
+        $reply.operation -cne ($Command[0] + '.' + $Command[1])) { throw '工作台响应错误' }
+    return $rc, $reply
+}
+```
+
+源码开发者才需要后面的开发环境、可编辑安装或源码命令。安装用户只用上面解析出的完整路径。使用源码版时可在独立开发 venv 安装项目后，按同样的目录布局运行以下示例。
+
 ## 开发版新增 · 用自己的假设估算样本量
 
-以下命令需要含本增量的开发环境，已发布的 v1.0.8 不含这两个入口。准备好该环境中的 `nq-research` 后，在工作区和归档之外的空目录打开 PowerShell 7。也可将两处 `nq-research` 换为同一环境的 `python -m nq_research`。无需网络、注册、暴露原件或市场数据。
+无需网络、注册、暴露原件或市场数据。先加载上面的会话代码。
 
 复制下例，先编辑 JSON。这里的数值全是人为假设，没有隐含默认值。研究单个日频配对差，做单侧检验。每个 UTC 可用日只计一次，先扣除预热、缺失和其他不可用日，不能按标的累加。费用口径和依赖强度由你申报，程序不会从描述中推算参数。
 
+<!-- offline:preflight -->
 ```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    $PSNativeCommandUseErrorActionPreference = $false
-    $utf8 = [Text.UTF8Encoding]::new($false)
-    $json = @'
+$json = @'
 {
   "schemaVersion": "research-design-input.v1",
   "hypothesis": "在相同费用口径下，候选规则相对基准的平均日净差高于一个基点",
@@ -51,22 +85,35 @@
   "availableCalendarPairs": 729
 }
 '@
-    $inputFile = Join-Path $PWD 'hypothesis.json'
-    $receipt = Join-Path $PWD 'run-01.sha256'
-    if ((Test-Path $inputFile) -or (Test-Path $receipt) -or (Test-Path .\run-01)) { throw '请使用新目录' }
-    [IO.File]::WriteAllText($inputFile, $json, $utf8)
-    $raw = nq-research workbench design preflight --input .\hypothesis.json --out .\run-01
-    if ($LASTEXITCODE -notin @(0, 3)) { throw "事前计算失败 $raw" }
-    $answer = $raw | ConvertFrom-Json
+foreach ($effect in '1','2') {
+    $name = "design-$effect"
+    $inputFile = Join-Path $PWD "$name.json"
+    $receipt = Join-Path $PWD "$name.sha256"
+    if ((Test-Path $inputFile) -or (Test-Path $receipt) -or (Test-Path $name)) { throw '请使用新目录' }
+    $data = $json | ConvertFrom-Json -AsHashtable
+    $data.design.assumedDesignEffect = $effect
+    [IO.File]::WriteAllText($inputFile, ($data | ConvertTo-Json -Depth 8), $utf8)
+    $rc, $answer = Invoke-Installed @('design','preflight','--input',$inputFile,'--out',$name)
+    $status = if ($rc -eq 0) { 'DESIGN_READY' } else { 'INSUFFICIENT_EVIDENCE' }
+    if ($rc -notin 0,3 -or $answer.sourceKind -cne 'ASSUMPTION_ONLY' -or $answer.status -cne $status) { throw '意外裁决' }
+    $saved = $answer.result.preflightSha256
+    if ($saved -cnotmatch '^[0-9a-f]{64}$' -or (Get-FileHash "$name/preflight.json").Hash -ine $saved) { throw '摘要不符' }
+    [IO.File]::WriteAllText($receipt, $saved, $utf8)
     $answer.result.explanation
     $answer.result.capacity
-    $saved = $answer.result.preflightSha256
-    if ($saved -cnotmatch '^[0-9a-f]{64}$') { throw '缺少有效摘要' }
-    [IO.File]::WriteAllText($receipt, $saved, $utf8)
-    $trusted = [IO.File]::ReadAllText($receipt, $utf8)
-    $check = nq-research workbench design verify-preflight --file .\run-01\preflight.json --expect-sha256 $trusted
-    if ($LASTEXITCODE -ne 0) { throw "复核失败 $check" }
-    ($check | ConvertFrom-Json).result.status
+}
+```
+
+立即把两个 .sha256 文件另存到独立可信位置。以后在新会话加载“使用已安装的环境”，仅用原先保存的摘要复核。下例假设已将独立保管的摘要放回原研究目录。
+
+<!-- offline:verify-design -->
+```powershell
+foreach ($name in 'design-1','design-2') {
+    $trusted = [IO.File]::ReadAllText((Join-Path $PWD "$name.sha256"), $utf8)
+    $rc, $check = Invoke-Installed @('design','verify-preflight','--file',"$name/preflight.json",'--expect-sha256',$trusted)
+    if ($rc -ne 0 -or $check.status -cne 'VERIFIED' -or $check.sourceKind -cne 'ASSUMPTION_ONLY' -or
+        $check.result.preflightSha256 -cne $trusted) { throw '复核失败' }
+    $check.result.status
 }
 ```
 
@@ -79,26 +126,17 @@
 
 ## 开发版新增 · 从空目录完成三次独立演练
 
-使用包含 `workspace init-synthetic` 的开发源码和匹配的 Python、NumPy 2.3.5。正式 v1.0.8 不含这个入口。无需网络、注册、暴露原件、历史工作区或 preflight 文件。这里的协议和数据都由固定案例生成，个人事前设计的结果不能导入、换取观察资格或证明策略有效。
-
-在 PowerShell 7.4 中从源码的 `research/py` 目录执行下列准备命令，然后切换到任意**已存在的本地空目录**。若已经配置了同一开发环境的模块路径，可直接从空目录开始。安装了对应开发版控制台时，`nq-research workbench workspace init-synthetic --workspace .\iid` 等价于 `python -m nq_research workbench workspace init-synthetic --workspace .\iid`，两种入口只选一种。用 `python -m nq_research workbench workspace --help` 查看子命令。
-
-```powershell
-$env:PYTHONPATH = (Resolve-Path -LiteralPath ./src).Path
-$env:PYTHONUTF8 = '1'
-```
+固定协议和数据只来自示例，无需注册、历史资料或个人假设文件。先加载“使用已安装的环境”。例如首条命令的参数为 `workbench workspace init-synthetic --workspace ./iid`。不要从包内 source 导入模块。
 
 ### 先跑 IID
 
-把下段函数和最后一行一起粘贴到空目录的会话中。每条命令启动独立进程，预期的退出码 3 和 4 仍要继续关闭。发生异常时保留整个现场，不清锁、不删 pending、不在同一目录重试。
+粘贴函数定义，再运行案例。退出码 3 和 4 是有效观察，仍要继续关闭。意外失败时保留整个现场，不清锁、不删 pending、不在同一目录重试。
 
+<!-- offline:functions -->
 ```powershell
 function Invoke-SyntheticStep([string[]]$Command, [string]$Status, [int]$Code = 0, [string]$Reason = '') {
-    $PSNativeCommandUseErrorActionPreference = $false
-    $raw = @(python -m nq_research workbench @Command)
-    $rc = $LASTEXITCODE
-    if ($rc -ne $Code -or $raw.Count -ne 1) { throw "意外退出码或输出行数 $rc" }
-    $reply = $raw[0] | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+    $rc, $reply = Invoke-Installed $Command
+    if ($rc -ne $Code) { throw "意外退出码 $rc" }
     if ($reply.schemaVersion -cne 'workbench-response.v1' -or $reply.sourceKind -cne 'SYNTHETIC_ONLY' -or
         $reply.operation -cne ($Command[0] + '.' + $Command[1]) -or $reply.status -cne $Status -or
         $reply.reasonCodes -isnot [array] -or $reply.reasonCodes.Count -ne [int]($Reason.Length -gt 0) -or
@@ -137,6 +175,10 @@ function Invoke-SyntheticCase([string]$CaseName, [string]$Verdict, [int]$Code, [
     $null = New-Item -ItemType File -Path $anchor -Value $head -ErrorAction Stop
     Test-SyntheticHead $CaseName $head
 }
+```
+
+<!-- offline:iid -->
+```powershell
 Invoke-SyntheticCase iid FEASIBLE 0
 ```
 
@@ -144,6 +186,7 @@ Invoke-SyntheticCase iid FEASIBLE 0
 
 ### 再用两个新目录对照
 
+<!-- offline:others -->
 ```powershell
 Invoke-SyntheticCase constant INSUFFICIENT_EVIDENCE 3 ZERO_VARIANCE
 Invoke-SyntheticCase overlap METHOD_NOT_APPLICABLE 4 UNSUPPORTED_TIME_STRUCTURE
@@ -153,8 +196,9 @@ Invoke-SyntheticCase overlap METHOD_NOT_APPLICABLE 4 UNSUPPORTED_TIME_STRUCTURE
 
 ### 次日只读复查
 
-将三个工作区外的 `.head` 文件另存到可信位置，保留匹配的源码、包版本和运行环境。末头覆盖含自摘要的完整 0006 文件，不能用其中的 receiptSha256 代替。次日在原父目录恢复相同环境，只重新加载上面的函数定义，用独立保存的头文件执行下段，不运行初始化或演练。普通验真核对文件和引用，严格复算重建样本并重算两种结果，二者均不改变裁决。缺少完整观察或运行环境不匹配时严格复算返回 REPLAY_UNAVAILABLE 和 1。普通验真无法独立证明作者或排除整链替换。
+将三个工作区外的 `.head` 文件另存到可信位置，保留匹配的源码、包版本和运行环境。末头覆盖含自摘要的完整 0006 文件，不能用其中的 receiptSha256 代替。次日在原父目录恢复相同环境，只重新加载“使用已安装的环境”和上面的函数定义，用独立保存的头文件执行下段，不运行初始化或演练。普通验真核对文件和引用，严格复算重建样本并重算两种结果，二者均不改变裁决。缺少完整观察或运行环境不匹配时严格复算返回 REPLAY_UNAVAILABLE 和 1。普通验真无法独立证明作者或排除整链替换。
 
+<!-- offline:reopen -->
 ```powershell
 foreach ($case in 'iid','constant','overlap') {
     $trusted = (Get-Content -Raw -LiteralPath "./$case.head" -ErrorAction Stop).Trim()
@@ -176,7 +220,7 @@ foreach ($case in 'iid','constant','overlap') {
 
 ## 离线研究工作台 · 已注册用户
 
-工作台支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码或独立安装环境。已发布的 1.0.7 包不含本增量。安装 1.0.8 时需核对 ZIP 摘要、提交和安装回执。可将每行的 `python -m nq_research` 换成同环境的 `nq-research`，或在仓库外使用虚拟环境的绝对路径执行 `python.exe -I -m nq_research`。
+工作台支持 `okx-hourly-archive.v1`。使用已有的本地 OKX SPOT 小时归档、可信渠道取得的清单摘要及两份历史暴露原件。保留归档目录结构和所有原始字节，归档脚本仅作静态哈希。不要把数据放进安装包。以下命令适用于含此功能的源码或独立安装环境。已发布的 1.0.7 包不含本增量。安装 1.0.8 时需核对 ZIP 摘要、提交和安装回执。以下命令以源码开发者为例。安装用户将命令开头的 `python -m nq_research` 或 `nq-research` 统一替换为 `& $Python -I -m nq_research` 或 `& $Console`，变量按页首会话段解析。
 
 在 PowerShell 中将 `$archive` 和 `$history` 分别指向归档和风险预算证据目录。选择已存在、可写且位于两者之外的短路径 `$lab`，其中 `registry`、`space` 必须尚不存在。先确认可信摘要与目标版本对应。每条命令都要检查退出码，失败即停。
 
@@ -275,7 +319,7 @@ Python 工具链覆盖以下验证项；本页的历史通过记录不替代当�
 - `ruff`：已通过。
 - `CLI smoke`：已通过。
 
-## 运行方式
+## 运行方式（仅源码开发者）
 
 首次本地验证前，先安装 Python 子工程和 dev 质量工具：
 

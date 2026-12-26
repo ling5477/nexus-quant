@@ -1,47 +1,85 @@
 # NexusQuant Python Research Companion 1.0.8
 
-此独立资产对应 NexusQuant Self-Hosted 1.0.8，Wheel 的 distribution 为 `nexus-quant-research==1.0.8`。候选资格以绑定此资产 SHA256 的发行资格报告为准。最小验证目标为 Windows 11 amd64、CPython 3.11.9 x64 和 NumPy 2.3.5。其他平台与版本的资格需另行验证。
+本说明适用于含独立合成工作区的开发候选，包内版本仍为 1.0.8。已发布的 v1.0.8 不含个人事前设计和独立合成入口。按独立取得的 ZIP SHA-256 和来源提交区分同名资产。清单映射未签名，包内 SHA256SUMS.txt 只能检测损坏。构建时 qualification=NOT_RUN，安装资格以绑定同一 ZIP 的外部报告为准。
 
-先从可信发行渠道取得整个 Companion ZIP 及其可信 SHA256，核验后解压。`SHA256SUMS.txt` 和同包摘要只能检测损坏，不能独立证明发行者身份。`companion-manifest.json` 与 `source.json` 分别绑定 Wheel/依赖和准确开发 Commit 的独立 Git Blob 投影；映射为未签名来源说明。
+## 从空目录安装
 
-自行从可信渠道预先安装 CPython 3.11 x64。此资产不安装 Python，不修改系统 PATH，不启动服务。创建不继承全局包的独立环境，再从本包离线安装：
+准备 Windows 11 amd64、可信的 CPython 3.11.9 x64 与 PowerShell 7.4。无需 Git、Java、数据库、构建工具或全局 NumPy。不要使用管理员权限。打开无配置文件的新 PowerShell，在空目录中先执行下段，提示时输入路径（不带外层引号）和从可信渠道独立保存的摘要。只对可信且完整匹配的资产继续。失败即停，保留现场，勿覆盖、换源或在线补包。
 
+<!-- offline:archive -->
 ```powershell
 $ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $true
-$env:PYTHONPATH = $null
-if (Test-Path .venv) { throw '请选择全新环境' }
-py -3.11 -I -m venv .venv
-.\.venv\Scripts\python.exe -I -m pip --isolated install --no-index --no-cache-dir --only-binary=:all: --find-links .\wheelhouse --require-hashes -r .\requirements.lock
-.\.venv\Scripts\python.exe -I -m pip check
-.\.venv\Scripts\python.exe -I -c "import sys,nq_research,numpy; print(sys.version,nq_research.__file__,numpy.__version__)"
-.\.venv\Scripts\nq-research.exe workbench --help
-.\.venv\Scripts\python.exe -I -m nq_research workbench --help
+$Zip = (Resolve-Path -LiteralPath (Read-Host 'ZIP 绝对路径')).Path
+$Expected = (Read-Host '独立保存的 SHA-256').Trim()
+if ($Expected -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -LiteralPath $Zip).Hash -ine $Expected) { throw 'ZIP 摘要错误' }
+if (Get-ChildItem -Force) { throw '请选择空目录' }
+Expand-Archive -LiteralPath $Zip -DestinationPath ./bundle
 ```
 
-运行依赖固定 NumPy 2.3.5，完整依赖 Wheel 与 hash 随包提供；无需全局 NumPy、包缓存、editable 源码安装或外部包索引。NumPy Wheel 自带其及所包含数值库的许可证，详见该 Wheel 的 dist-info/LICENSE.txt；项目法律说明为本目录 LICENSE、DISCLAIMER.md 与 THIRD_PARTY_NOTICES.md。源码和构建工具版本保存在 source/ 与 dependencies.json，不是运行时需联网安装的内容。
+若已在可信环境完成上述核验和解压，直接在含 bundle 的目录继续。使用解释器的实际完整路径，不依赖 py 启动器。保留此父目录和 venv 的位置。安装日志和两个帮助回执写到 setup。
 
-## 离线工作台
+<!-- offline:install -->
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$BasePython = (Resolve-Path -LiteralPath (Read-Host 'CPython 3.11.9 的 python.exe 绝对路径')).Path
+$Root = $PWD.Path
+$Venv = Join-Path $Root 'venv'
+if ((Test-Path -LiteralPath $Venv) -or (Test-Path ./setup)) { throw '目标已存在' }
+$null = New-Item -ItemType Directory -Path ./setup
+$env:PYTHONHOME = $env:PYTHONPATH = $null
+$env:PYTHONNOUSERSITE = '1'
+$env:PIP_CONFIG_FILE = 'nul'
+$env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
+function Invoke-Setup([string]$Step, [string]$Exe, [string[]]$Options) {
+    $file = Join-Path $Root "setup/$Step"
+    & $Exe @Options 1> "$file.out" 2> "$file.err"
+    $rc = $LASTEXITCODE
+    Set-Content "$file.code" $rc -Encoding utf8NoBOM
+    if ($rc -ne 0) { throw "$Step 失败，请查看 $file.err" }
+    Get-Content -Raw "$file.out" -Encoding utf8
+}
+Invoke-Setup version $BasePython @('-I','-c','import sys; print(sys.version); sys.exit(sys.version_info[:3] != (3,11,9) or sys.maxsize <= 2**32)')
+Invoke-Setup create $BasePython @('-I','-m','venv',$Venv)
+$Python = (Resolve-Path -LiteralPath "$Venv/Scripts/python.exe").Path
+Invoke-Setup initial $Python @('-I','-m','pip','--isolated','list','--format=json','--disable-pip-version-check')
+Push-Location -LiteralPath ./bundle
+try {
+    Invoke-Setup install $Python @('-I','-m','pip','--isolated','install','--no-index','--no-cache-dir','--only-binary=:all:','--find-links','.\wheelhouse','--require-hashes','-r','.\requirements.lock')
+} finally { Pop-Location }
+Invoke-Setup check $Python @('-I','-m','pip','check')
+$Console = (Resolve-Path -LiteralPath "$Venv/Scripts/nq-research.exe").Path
+Invoke-Setup imports $Python @('-I','-c','import sys,nq_research,numpy; print(sys.prefix,sys.base_prefix,nq_research.__file__,numpy.__file__,numpy.__version__)')
+$help1 = Invoke-Setup console $Console @('workbench','--help')
+$help2 = Invoke-Setup module $Python @('-I','-m','nq_research','workbench','--help')
+foreach ($raw in $help1,$help2) {
+    $h = $raw | ConvertFrom-Json
+    if ($h.schemaVersion -cne 'workbench-response.v1' -or $h.status -cne 'HELP') { throw '帮助响应异常' }
+    $h.result.usage
+}
+```
 
-从新环境的 Lib/site-packages 导入，两个帮助命令应返回 `workbench-response.v1` 和 `HELP`。如果未注册 Python 启动器，请用可信的 CPython 3.11.9 x64 绝对路径替换 `py -3.11`。请在 PowerShell 7.4 或以上执行。已发行 1.0.7 不含工作台，请核对 1.0.8 独立 ZIP 的来源与 SHA256。
+检查两包均从新 venv 的 Lib/site-packages 导入，NumPy 为 2.3.5。安装只读取本包的两只 Wheel 和 requirements.lock。勿执行 source 下的开发安装命令。NumPy 及数值库的许可证随 Wheel 提供。项目许可和声明在根目录 LICENSE、DISCLAIMER.md、THIRD_PARTY_NOTICES.md。dependencies.json 保留构建工具版本，清单 contracts 和 workbenchContracts 分别绑定因子与工作台合同。
 
-在解压目录的 `source/research/py/README.md` 查看注册、协议、探索切片、合成演练、处置和验真命令。使用安装环境绝对路径，在包、仓库与语料目录之外新建工作区。归档和两份暴露登记由使用者单独提供。合成示例完成注册后仅使用虚拟序列，退出码 3、4 分别表示证据不足和方法不适用，仍须处置并验真。切勿覆盖已关闭工作区。运行时或计算源码指纹不一致时只做普通验真。
+## 个人假设与独立演练
 
-清单的 `contracts` 记录原有因子合同，`workbenchContracts` 记录工作台合同。构建时 `qualification=NOT_RUN`，安装资格需看同一 ZIP 独立验收回执。安装与统计结果均不授予评价段或交易权限。
+打开 bundle/source/research/py/README.md，从“使用已安装的环境”开始。选择一个新目录保存假设和结果，再做 IID、Constant、Overlap 三次独立演练。无需历史注册或暴露资料。退出码 3、4 仍须按示例关闭并验真。另存摘要，次日重新定位同一环境，只运行复核段。仅已注册语料路径需要真实归档、清单摘要和两份暴露原件。安装和统计结果均不授权交易或打开评价窗。
 
 ## Frozen V2 与因子研究
 
 在 NQ 原 research 页选择自己的已冻结 V2 Dataset。支持 OKX SPOT BTC/ETH 1h、721～4320根，导出最多8MiB。目录可选不代表已冻结 V2；未冻结或 V1 输入先沿原研究/回测配置流程显式准备，不由下载自动冻结或补采。
 
-成功下载后，页面按原 Dataset/Version 显示专属文件名、研究子目录和命令。在 Companion 根目录新建该研究子目录，将下载输入移入，再从 Companion 根目录的 PowerShell 复制执行页面命令。不要从源码 checkout 安装正式运行环境；复用上面已安装的独立 `.venv`。
+成功下载后，页面按原 Dataset/Version 显示专属文件名、研究子目录和命令。在含 venv 的父目录新建该研究子目录，将下载输入移入，在该父目录重新解析下例的解释器路径并使用页面参数。不要从源码 checkout 安装正式运行环境；复用上面已安装的独立 `venv`。
 
 以下仅为手工路径示例，实际文件名和固定 UTC 时间使用页面所示原导出身份：
 
 ```powershell
-.\.venv\Scripts\python.exe -m nq_research --frozen-input .\my-research\frozen-input.json --factor-output .\my-research\factor-repeat-a.json --factor-window 24 --horizon-bars 6 --seed 42 --bootstrap-repetitions 200 --created-at '<替换为原导出frozenAt或不早于它的固定UTC时间>'
+$Python = (Resolve-Path -LiteralPath ./venv/Scripts/python.exe).Path
+& $Python -I -m nq_research --frozen-input .\my-research\frozen-input.json --factor-output .\my-research\factor-repeat-a.json --factor-window 24 --horizon-bars 6 --seed 42 --bootstrap-repetitions 200 --created-at '<替换为原导出frozenAt或不早于它的固定UTC时间>'
+if ($LASTEXITCODE -ne 0) { throw '因子研究失败' }
 ```
 
-也可执行 `.\.venv\Scripts\nq-research.exe` 加相同参数。页面从真实 frozenAt 建议固定时间，不在未知时伪造；需保留该时间的完整精度。省略 `--created-at` 时统计仍确定，但生成时间、Artifact ID/checksum 会变化。固定输入/参数/seed/时间和 NumPy 运行时后重复到另一个输出名，并比较完整文件 SHA256。不同 Dataset/Version 分目录；CLI 仍可覆盖已有输出，页面示例先用 Test-Path 拒绝覆盖，不能把相同输出名当成另一份独立研究。
+也可执行 `& (Resolve-Path -LiteralPath ./venv/Scripts/nq-research.exe).Path` 加相同参数。页面从真实 frozenAt 建议固定时间，不在未知时伪造；需保留该时间的完整精度。省略 `--created-at` 时统计仍确定，但生成时间、Artifact ID/checksum 会变化。固定输入/参数/seed/时间和 NumPy 运行时后重复到另一个输出名，并比较完整文件 SHA256。不同 Dataset/Version 分目录；CLI 仍可覆盖已有输出，页面示例先用 Test-Path 拒绝覆盖，不能把相同输出名当成另一份独立研究。
 
 保留输入、参数、固定时间、数值运行时、manifest 和 Artifact。随后在同一 NQ 页面选择本地 Artifact，Java 验证身份/摘要/格式并只读预览，不持久化该文件。请人工在研究材料中记录原观察/版本、Artifact ID/checksum、本地路径和局限；不会建立自动策略关联。
 
