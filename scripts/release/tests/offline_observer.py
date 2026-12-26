@@ -19,6 +19,11 @@ def observe():
 
     allowed = tuple(norm(p) for p in (root, os.environ["SystemRoot"], os.devnull))
     parents = set()
+    markers = set()
+    folder = norm(root)
+    while folder != os.path.dirname(folder):
+        folder = os.path.dirname(folder)
+        markers.add(os.path.join(folder, "workspace.json"))
     for folder in allowed:
         while folder != os.path.dirname(folder):
             folder = os.path.dirname(folder)
@@ -31,6 +36,10 @@ def observe():
             return
         p = norm(path)
         if name in ("stat", "lstat") and p in parents:
+            return
+        # 产品沿父目录检查嵌套工作区。仅探测这些标记的元数据，读取仍由下方拒绝。
+        if name in ("stat", "lstat") and p in markers:
+            seen.add("ancestor-marker-stat")
             return
         if p.startswith(source + "\\") and name == "open":
             if "\\fixtures\\" not in p:

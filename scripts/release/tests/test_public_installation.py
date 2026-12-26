@@ -1,6 +1,9 @@
 """公共驱动的负例不能触发真实安装或读取维护者资料。"""
 from pathlib import Path
+import os
 import stat
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -14,6 +17,27 @@ class PublicTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.console = [self.root/"Scripts/nq-research.exe"]
+
+    @unittest.skipUnless(os.name == "nt", "Windows 安装隔离")
+    def test_ancestor_probe_is_metadata_only(self):
+        folder = self.root/"user"
+        (folder/"observations").mkdir(parents=True)
+        observer = folder/"runtime/Lib/sitecustomize.py"
+        observer.parent.mkdir(parents=True)
+        observer.write_bytes(Path(q.__file__).with_name("offline_observer.py").read_bytes())
+        marker = self.root/"workspace.json"
+        marker.write_bytes(b"{}")
+        script = """import os, sys
+sys.path.insert(0,sys.argv[1])
+import sitecustomize
+assert os.lstat(sys.argv[2]).st_size == 2
+for call, path in [(open, sys.argv[2]), (os.stat, sys.argv[3])]:
+    try: call(path)
+    except PermissionError: continue
+    raise RuntimeError('outside')
+"""
+        subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script, observer.parent, marker,
+                        self.root/"other"], cwd=folder, check=True, timeout=15)
 
     def test_wrong_external_digest_before_zip(self):
         bad = self.root/"bad.zip"

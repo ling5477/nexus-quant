@@ -114,6 +114,17 @@ def journal(folder, root, entry, cross, design=False):
         raw = path.with_suffix(".out").read_bytes()
         check(not path.with_suffix(".err").read_bytes(), "STDERR")
         result = response(raw, row["exitCode"], ".".join(key[:2]), *state)
+        if result:
+            reply = companion.read_json(raw)
+            check(reply["hashes"] and all(result[k] == v for k, v in reply["hashes"].items()), "REPLY_HASH")
+            if key[1] == "preflight":
+                check(reply["outputs"] == ["preflight.json"], "DESIGN_OUTPUT")
+            elif key[2] == "--workspace" and key[1] != "verify":
+                ws = root/key[3]
+                steps = ("init-synthetic", "prepare", old.PROTOCOL_FREEZE[1], "requirements", "feasibility", "record")
+                n = steps.index(key[1])+1
+                receipt = f"evidence/{n:04}.json"
+                check(sorted(reply["outputs"]) == sorted([*doc(ws/receipt)["outputs"], receipt]), "OUTPUTS")
         commands.append(dict(**row, expected=state[1], log=folder.name+"/"+path.stem))
         case = key[3].removeprefix("./") if key[2] == "--workspace" else key[3].split("/")[0]
         if key[1] == "preflight":
@@ -121,6 +132,7 @@ def journal(folder, root, entry, cross, design=False):
         results[case, key[1] if key[-1] != "--recompute" else "strict"] = result
     check(not todo, "INCOMPLETE_MATRIX " + str(list(todo)[:1]))
     return results, commands
+
 
 def inspect_design(root, results):
     from statistics import NormalDist
@@ -261,6 +273,7 @@ def incompatible(root):
         file.write_bytes(canonical(row))
         prev = sha(file.read_bytes())
 
+
 class Public:
     invalid_exports = staticmethod(old.Qualification.invalid_exports)
 
@@ -292,7 +305,7 @@ class Public:
         self.seq += 1
         name = f"{self.seq:03d}"
         cmd = list(map(str, command))
-        row = dict(id=name, argv=cmd, expected=code, stage=self.receipt["stage"])
+        row = dict(id=name, argv=cmd, expected=code, stage=self.receipt["stage"], cwd=str(cwd or self.root))
         self.receipt["commands"].append(row)
         p = subprocess.run(cmd, input=stdin, cwd=cwd or self.root, env=self.env, capture_output=True, timeout=240)
         for ext, raw in ((".out", p.stdout), (".err", p.stderr)):
@@ -372,6 +385,12 @@ else: raise SystemExit(3)
         check(probe["tools"] == {x["name"]: x["version"] for x in initial}, "PIP_CHANGED")
         self.receipt["environment"] = probe
         self.receipt["installation"] = installed(probe, self.venv, self.base, production)
+        meta = self.receipt["installation"]["metadata"]
+        with zipfile.ZipFile(self.bundle/"wheelhouse"/doc(builder/"companion-manifest.json")["pythonArtifact"]) as wh:
+            static = {n.split("/")[-1]: sha(wh.read(n)) for n in wh.namelist()
+                      if ".dist-info/" in n and not n.endswith("/RECORD")}
+        check(len(static) == 4 and set(meta) == static.keys() | {"RECORD", "INSTALLER", "REQUESTED"}
+              and all(meta[k] == v for k, v in static.items()), "INSTALLED_METADATA")
         self.text = (self.bundle/"source/research/py/README.md").read_text("utf8")
         self.production = production
         self.lock = lock
@@ -392,6 +411,11 @@ else: raise SystemExit(3)
             logs = self.session(folder, name, ["preflight", "functions", "iid", "others"])
             replies, commands = journal(logs, folder, entry, False)
             check(len(commands) == 26, "PRIMARY")
+            anchors = self.output/"anchors"/name
+            anchors.mkdir(parents=True)
+            for item in [*folder.glob("*.head"), *folder.glob("*.sha256")]:
+                shutil.copyfile(item, anchors/item.name)
+            check(len(snapshot(anchors)) == 5, "ANCHORS")
             before = files_at(folder)
             save(self.logs/(name+"-before.json"), before)
             # 新会话的个人设计复核用相同入口，合成复查改走另一入口。
@@ -544,16 +568,33 @@ else: raise SystemExit(3)
         for rows in events[1:]:
             for denied in rows[1:-1]:
                 check(denied["denied"] in ("stat", "lstat", "socket.bind"), "ACCESS " + str(denied))
-        calls = [r[0]["argv"] for r in events if "workbench" in r[0]["argv"]]
-        for name, entry in (("console", self.console), ("module", self.module)):
+        # 内建 ensurepip 还会派生两个解释器。分别核对校准、安装、帮助和每条用户命令。
+        starts = [r[0] for r in events]
+        check(all(Path(e["executable"]) == (self.base/"python.exe" if i < 3 else self.python)
+                  and Path(e["argv"][0]) == self.base/"python.exe" for i, e in enumerate(starts)), "PYTHON_ORIGIN")
+        setup = [e["argv"][1:] for e in starts[:11]]
+        check(setup[1][:2] == ["-I", "-c"] and setup[2] == ["-I", "-m", "venv", str(self.venv)]
+              and setup[3][:2] == ["-m", "ensurepip"] and "pip" in events[4][-1]["modules"]
+              and setup[5][:5] == ["-I", "-m", "pip", "--isolated", "list"]
+              and Path(starts[6]["cwd"]) == self.bundle
+              and setup[6] == ["-I", "-m", "pip", "--isolated", "install", "--no-index", "--no-cache-dir",
+                               "--only-binary=:all:", "--find-links", r".\wheelhouse", "--require-hashes",
+                               "-r", r".\requirements.lock"]
+              and setup[7] == ["-I", "-m", "pip", "check"] and setup[8][:2] == ["-I", "-c"]
+              and setup[9] == [str(self.console[0]), "workbench", "--help"]
+              and setup[10] == [*self.module[1:], "workbench", "--help"], "SETUP_OBSERVATION")
+        calls = [(e["cwd"], e["argv"][1:]) for e in starts[11:]]
+        expected_calls = [(r["cwd"], r["argv"]) for r in self.receipt["commands"]
+                          if r["argv"][0] in (str(self.python), str(self.console[0]))]
+        for name in ("console", "module"):
             groups = doc(self.logs/(name+"-commands.json"))
             for item in groups["main"] + groups["cross"]:
-                # Windows 的 console launcher 将自身作为脚本参数传给 venv 解释器。
-                args = item["arguments"]
-                matches = [v for v in calls if v[-len(args):] == args and
-                           (str(self.console[0]) in v) == (item["executable"] == str(self.console[0]))]
-                check(matches, "UNOBSERVED_COMMAND " + str(args))
-                calls.remove(matches[0])
+                expected_calls.append((str(self.root/name), [item["executable"], *item["arguments"]]))
+        for cwd, cmd in expected_calls:
+            args = cmd[1:] if cmd[0] == str(self.python) else cmd
+            check((cwd, args) in calls, "UNOBSERVED_COMMAND " + str(args))
+            calls.remove((cwd, args))
+        check(not calls, "UNEXPECTED_PROCESS")
         self.receipt["observedProcesses"] = len(events)
 
     def execute(self):
@@ -567,7 +608,8 @@ else: raise SystemExit(3)
         probe = json.loads(self.run([self.python, "-I", "-c", PROBE]))
         self.observation()
         check(probe == self.receipt["environment"], "ENV_CHANGED")
-        installed(probe, self.venv, self.base, self.production)
+        check(installed(probe, self.venv, self.base, self.production) == self.receipt["installation"],
+              "INSTALLATION_CHANGED")
         self.receipt.update(status="PASS", stage="complete")
 
 
