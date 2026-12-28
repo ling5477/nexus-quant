@@ -1,6 +1,6 @@
 ## V109 个人研究工具
 
-**V109_FEATURE_DEVELOPMENT = COMPLETE**。下一项为 `NQ-V109-RELEASE-READINESS / NOT_STARTED`。正式版仍为 v1.0.8 / V58，不含 V109-01 和 V109-02 新增入口。正式 v1.0.9 资产资格为 `NOT_RUN`。
+**V109_FEATURE_DEVELOPMENT = COMPLETE**。v1.0.9 [发行资格](STATUS.md#v109-发行资格) 为 `QUALIFIED_FOR_VERIFIED_SCOPE`，六件未发布候选已锁定。Windows 11 amd64 普通升级仅覆盖正式 v1.0.8/V58 至 1.0.9/V58。正式版仍为 v1.0.8 / V58，不含 V109-01 和 V109-02 新增入口。下一项为 `NQ-V109-RELEASE / NOT_STARTED`。
 
 [事前设计](STATUS.md#v109-事前统计设计) · [合成演练](STATUS.md#v109-独立合成研究与来源隔离) · [开发候选安装验收](STATUS.md#v109-windows-companion-离线安装)
 

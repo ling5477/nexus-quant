@@ -8,16 +8,16 @@ last_frozen_gate_tag=nq-gatez-freeze
 last_frozen_gate_commit=d106775b6c8a9e17cddb6b99e96c9420fa46df63
 active_gate=GateZ
 active_gate_status=FROZEN|ACCEPTED|TAGGED
-accepted_batch=NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION
+accepted_batch=NQ-V109-RELEASE-READINESS
 accepted_batch_status=ACCEPTED|CI_GREEN
-accepted_batch_implementation_commit=403996d0e137b196bb97fb173c086dbb1ce1a313
-accepted_batch_acceptance_head=403996d0e137b196bb97fb173c086dbb1ce1a313
-accepted_batch_ci_run=51922496027
-work_batch=NQ-V109-IMPLEMENTATION-03-COMPANION-OFFLINE-INSTALLATION
+accepted_batch_implementation_commit=10d1236e074c56f272d44f3a85dd066fad6de3c6
+accepted_batch_acceptance_head=10d1236e074c56f272d44f3a85dd066fad6de3c6
+accepted_batch_ci_run=52270634584
+work_batch=NQ-V109-RELEASE-READINESS
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=403996d0e137b196bb97fb173c086dbb1ce1a313
-work_batch_ci_run=51922496027
-next_action=NQ-V109-RELEASE-READINESS
+work_batch_commit=10d1236e074c56f272d44f3a85dd066fad6de3c6
+work_batch_ci_run=52270634584
+next_action=NQ-V109-RELEASE
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -49,9 +49,24 @@ V109-01 仅评估用户申报的假设。V109-02 仅提供[固定合成演练](.
 
 未发布开发候选在 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4 下完成[全新离线安装](../../research/py/INSTALL.md)，使用 NumPy 2.3.5。控制台与模块双入口验证通过个人设计 8/8、合成研究 48/48、跨入口复核 12/12、旧用户兼容 28/28。另核对 130 条受测 Python 进程观察记录。整机物理断网和系统级全量活动为 `NOT_VERIFIED`。
 
-正式发行仍为 v1.0.8 / V58，已发布的包不含 V109-01 和 V109-02 新增入口。内部候选沿用 1.0.8，来源映射未签名，正式 v1.0.9 资产资格为 `NOT_RUN`。个人设计和合成裁决均不证明盈利或授权交易。评价窗继续封存，未新增正式回测。
+正式发行仍为 v1.0.8 / V58，已发布的包不含 V109-01 和 V109-02 新增入口。V109-03 的内部候选沿用 1.0.8，来源映射未签名。个人设计和合成裁决均不证明盈利或授权交易。评价窗继续封存，未新增正式回测。
 
-**V109_FEATURE_DEVELOPMENT = COMPLETE**。下一项为 `NQ-V109-RELEASE-READINESS / NOT_STARTED`。[路线](ROADMAP.md)
+## v1.0.9 发行资格
+
+**V109_RELEASE_READINESS = QUALIFIED_FOR_VERIFIED_SCOPE**。资格提交 `10d1236e074c56f272d44f3a85dd066fad6de3c6`，树 `0e9b4263877236fd14a05ec081b2aae8d8152bcb`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/52270634584) 首次运行 9/9 成功。两包与未签名来源映射各附一份独立校验文件，六件均已在本地锁定并通过独立审查，尚未发行。包内资格状态保持构建时原值。
+
+| 候选 | SHA-256 |
+| --- | --- |
+| Windows amd64 ZIP | `4b06f7397a61c9155cb2c69240f3838ba811ee64533e9bb6a7c4610a9c48f531` |
+| Package Manifest 升级信任值 | `8a334e68a742acbaddba2e7abb7bde413b8b94a3bf22467acf12cf42e065e688` |
+| Python Research Companion ZIP | `56d25afb50e8c38c37e02d4566d458f648510272f29106d2f850372a905a7c89` |
+| 未签名来源映射 | `73f40812a54fcb34cc94e2b727febfa6d3b606b9bad2eaa93242f74b7db36b74` |
+
+Windows 11 amd64、Docker Desktop Linux 容器、PostgreSQL 16.15、Flyway V58 下，已验证全新安装、正式 v1.0.8/V58 非空普通升级、备份恢复、主动回滚及失败升级自动恢复。134 张表稳定内容一致。恢复后 55 个约束和 6 个索引的表达式写法等价，另有两张运行表的四个时间字段变化。复用上游镜像的测试材料未用于本轮运行认证。其他升级来源、平台与架构未取得资格。
+
+Companion 在 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4.13、NumPy 2.3.5 下离线全新安装，双入口个人设计 8/8、合成研究 48/48、跨入口复核 12/12、公开兼容 28/28。130 条观察仅覆盖受检 Python 进程。整机断网、跨版本与跨运行时复算未验证，未使用历史语料或原工作区。正式版仍为 v1.0.8，LIVE 禁用，紧急停止开关保持接合。
+
+**V109_FEATURE_DEVELOPMENT = COMPLETE**。下一项为 `NQ-V109-RELEASE / NOT_STARTED`。[路线](ROADMAP.md)
 
 ## v1.0.8 正式发行
 
