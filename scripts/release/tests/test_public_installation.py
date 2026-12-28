@@ -120,7 +120,9 @@ for call, path in [(open, sys.argv[2]), (os.stat, sys.argv[3])]:
                     member.external_attr = 0o100644 << 16
                     z.writestr(member, q.canonical(manifest) if name.endswith(".json") else b"")
             args.sha256 = q.sha(args.zip.read_bytes())
-            test = q.Public(args)
+            # 跨平台负例只检查交接身份，不启动 Windows 进程。
+            with patch.dict(os.environ, {"SystemRoot": str(self.root)}):
+                test = q.Public(args)
             self.assertNotIn("targetRelease", test.receipt)
             test.receipt["targetRelease"] = "v1.0.9"
             with patch.object(q.companion, "plan", return_value=(identity, {})), \
