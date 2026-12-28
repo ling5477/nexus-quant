@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 import zipfile
 
 import public_installation as q
@@ -98,7 +100,68 @@ for call, path in [(open, sys.argv[2]), (os.stat, sys.argv[3])]:
         for bad in (dict(package="source/nq_research/__init__.py"), dict(path=["elsewhere"]),
                     dict(numpyFile="global/numpy/__init__.py")):
             with self.assertRaisesRegex(ValueError, "IMPORT_ORIGIN"):
-                q.installed(good | bad, self.root, self.root.parent, {})
+                q.installed(good | bad, self.root, self.root.parent, {}, "1.0.9")
+
+    def test_release_binding_rejects_old_assets_and_receipt_only_change(self):
+        args = SimpleNamespace(repo=self.root, commit="a"*40, zip=self.root/"test.zip", output=self.root)
+        identity = dict(sourceCommit=args.commit, sourceTree="b"*40, sourceHash="c"*64,
+                        productVersion="1.0.9", companionVersion="1.0.9")
+        self.assertEqual(q.release_version(identity), "1.0.9")
+        old = dict(productVersion="1.0.8", companionVersion="1.0.8")
+        for change in (old, dict(productVersion="1.0.8"), dict(companionVersion="1.0.8")):
+            with self.assertRaisesRegex(ValueError, "RELEASE_VERSION"):
+                q.release_version(identity | change)
+        for commit in ("d"*40, "e"*40):
+            # 正式旧包与同名开发包的来源不同，伪造回执目标不能改变实际清单。
+            manifest = identity | old | dict(sourceCommit=commit)
+            with zipfile.ZipFile(args.zip, "w") as z:
+                for name in ["companion-manifest.json", *map(str, range(62))]:
+                    member = zipfile.ZipInfo(name)
+                    member.external_attr = 0o100644 << 16
+                    z.writestr(member, q.canonical(manifest) if name.endswith(".json") else b"")
+            args.sha256 = q.sha(args.zip.read_bytes())
+            test = q.Public(args)
+            self.assertNotIn("targetRelease", test.receipt)
+            test.receipt["targetRelease"] = "v1.0.9"
+            with patch.object(q.companion, "plan", return_value=(identity, {})), \
+                    self.assertRaisesRegex(ValueError, "ARCHIVE_IDENTITY"):
+                test.prepare()
+            self.assertEqual(test.receipt["archiveIdentity"], manifest)
+            self.assertEqual(test.receipt["status"], "BLOCKED")
+
+    def test_installed_version_directory_and_metadata_must_agree(self):
+        site = self.root/"Lib/site-packages"
+        pkg = site/"nq_research"
+        pkg.mkdir(parents=True)
+        for i in range(37):
+            (pkg/f"{i}.py").touch()
+        production = {"nq_research/"+p: h for p, h in q.snapshot(pkg).items()}
+        self.console[0].parent.mkdir()
+        self.console[0].touch()
+        probe = dict(prefix=str(self.root), base=str(self.root.parent), site=str(site), path=[],
+                     package=str(pkg/"__init__.py"), numpyFile=str(site/"numpy/__init__.py"),
+                     implementation="CPython", python="3.11.9", windows=[10, 0, 22000], workstation=1,
+                     bits=64, abi="win-amd64", machine="AMD64", version="1.0.9", numpy="2.3.5",
+                     entries=[["console_scripts", "nq-research", "nq_research.cli:main"]])
+        args = (self.root, self.root.parent, production, "1.0.9")
+        info = site/"nexus_quant_research-1.0.9.dist-info"
+        wrong = site/"nexus_quant_research-1.0.8.dist-info"
+        wrong.mkdir()
+        with self.assertRaisesRegex(ValueError, "DIST_INFO"):
+            q.installed(probe, *args)
+        info.mkdir()
+        with self.assertRaisesRegex(ValueError, "DIST_INFO"):
+            q.installed(probe, *args)
+        wrong.rmdir()
+        for version in ("1.0.8", "1.0.9\nVersion: 1.0.8", "1.0.9"):
+            (info/"METADATA").write_bytes(f"Name: nexus-quant-research\nVersion: {version}\n".encode())
+            if version == "1.0.9":
+                self.assertEqual(q.installed(probe, *args)["metadata"], q.snapshot(info))
+            else:
+                with self.assertRaisesRegex(ValueError, "DIST_METADATA"):
+                    q.installed(probe, *args)
+        with self.assertRaisesRegex(ValueError, "ENVIRONMENT"):
+            q.installed(probe | dict(version="1.0.8"), *args)
 
     def test_examples_bound_to_installation(self):
         docs = Path(__file__).resolve().parents[3]/"research/py"

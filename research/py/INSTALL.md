@@ -1,6 +1,6 @@
-# NexusQuant Python Research Companion 1.0.8
+# NexusQuant Python Research Companion 1.0.9
 
-本说明适用于含独立合成工作区的开发候选，包内版本仍为 1.0.8。已发布的 v1.0.8 不含个人事前设计和独立合成入口。按独立取得的 ZIP SHA-256 和来源提交区分同名资产。清单映射未签名，包内 SHA256SUMS.txt 只能检测损坏。构建时 qualification=NOT_RUN，安装资格以绑定同一 ZIP 的外部报告为准。
+本说明适用于1.0.9 发行候选，尚未发布，离线安装资格待验证。已发布的 v1.0.8 不含个人事前设计和独立合成入口。按独立取得的 ZIP SHA-256 和来源提交区分同名资产。清单映射未签名，包内 SHA256SUMS.txt 只能检测损坏。构建时 qualification=NOT_RUN，安装资格以绑定同一 ZIP 的外部报告为准。
 
 ## 从空目录安装
 

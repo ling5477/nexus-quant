@@ -1,3 +1,11 @@
+# NexusQuant 1.0.9 候选安装与升级（尚未发布）
+
+资格待验证。仅在隔离的 Windows 11 amd64 上使用候选。先用独立取得的 SHA-256 核对 ZIP，解压到新目录，核对 VERSION、来源提交与 package-amd64.env 的独立可信摘要。Self-Hosted 需要 Docker Desktop 已运行 Linux 容器并使用 containerd 镜像存储。新装使用包内 installers/install.ps1 和空安装根，首登改密后核对 status、doctor 与安全开关。
+
+普通升级只计划覆盖正式 v1.0.8/V58 至 1.0.9/V58，保持 PostgreSQL 16.15 镜像身份。停写并保留备份、旧包及配置。从原实例依次运行 check-update 和 update，两步均指定新包目录与可信 Manifest 摘要。核对版本、V58、健康和业务数据后再恢复使用。失败先核查自动恢复回执与挂起标记，避免重复更新。主动 rollback 会退回停写检查点，可能丢失其后的写入。
+
+Companion 单独解压，按包内 INSTALL.md 使用 CPython 3.11.9 x64 与 PowerShell 7.4 新建环境，离线安装锁定的两只 Wheel。先检查 pip check 与两个入口，再按该包随附的研究工具 README.md 运行个人设计、合成示例和新会话复核。以绑定具体 ZIP 的外部资格记录为准。
+
 # NexusQuant 1.0.8 正式版安装范围
 
 [v1.0.8 正式发行页](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 提供 Self-Hosted、独立 Companion 和配套校验文件。Self-Hosted 仅在 Windows 11 amd64、已运行 Linux 容器的 Docker Desktop、PostgreSQL 16.15 和 Flyway V58 上验证。已通过新装、正式 v1.0.7/V58 非空实例升级至 v1.0.8/V58、备份恢复、主动回滚及失败升级自动恢复。升级需要从独立可信来源取得目标包 Manifest SHA256，并保留旧包的 PostgreSQL 镜像身份。回滚恢复到停写后的更新前备份检查点。

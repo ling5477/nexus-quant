@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from decimal import Decimal
+from email.parser import BytesParser
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,7 @@ CASES = {"iid": ("FEASIBLE", 0, []), "constant": ("INSUFFICIENT_EVIDENCE", 3, ["
          "overlap": ("METHOD_NOT_APPLICABLE", 4, ["UNSUPPORTED_TIME_STRUCTURE"])}
 MODES = ("BYTE_AND_REFERENCE_CLOSURE", "SYNTHETIC_RECOMPUTED")
 DISTRIBUTION = "nexus-quant-research"
+EXPECTED_VERSION = "1.0.9"
 PROBE = old.PROBE.replace("('pip','setuptools','wheel')", "('pip','setuptools')")
 
 
@@ -236,7 +238,13 @@ def inspect_case(root, case, results, again):
                 sample=value["sampleId"], files=sample, results=hashes, status=status, explanation=value["explanation"])
 
 
-def installed(probe, venv, base, production):
+def release_version(identity):
+    # 独立目标不能来自待验包、探针或可修改的回执。
+    check(identity["productVersion"] == identity["companionVersion"] == EXPECTED_VERSION, "RELEASE_VERSION")
+    return identity["companionVersion"]
+
+
+def installed(probe, venv, base, production, version):
     site = venv/"Lib/site-packages"
     check(Path(probe["prefix"]) == venv and Path(probe["base"]) == base and Path(probe["site"]) == site
           and Path(probe["numpyFile"]) == site/"numpy/__init__.py"
@@ -245,13 +253,25 @@ def installed(probe, venv, base, production):
           "IMPORT_ORIGIN")
     check(probe["implementation"] == "CPython" and probe["python"] == "3.11.9" and probe["windows"][2] >= 22000
           and probe["workstation"] == 1 and probe["bits"] == 64 and probe["abi"] == "win-amd64"
-          and probe["machine"] == "AMD64" and probe["version"] == "1.0.8" and probe["numpy"] == "2.3.5"
+          and probe["machine"] == "AMD64" and probe["version"] == version == EXPECTED_VERSION
+          and probe["numpy"] == "2.3.5"
           and probe["entries"] == [["console_scripts", "nq-research", "nq_research.cli:main"]], "ENVIRONMENT")
     members = snapshot(site/"nq_research")
     actual = {"nq_research/"+p: h for p, h in members.items() if not (p.endswith(".pyc") and "__pycache__/" in p)}
     check(actual == production and len(actual) == 37, "INSTALLED_MEMBERS")
+    stem = DISTRIBUTION.replace("-", "_")
+    info = site/f"{stem}-{version}.dist-info"
+    matches = [p.name for p in site.iterdir() if p.name.lower().startswith(stem+"-")
+               and p.name.lower().endswith(".dist-info")]
+    check(matches == [info.name] and info.is_dir() and not info.is_symlink()
+          and not getattr(info.stat(), "st_file_attributes", 0) & 0x400, "DIST_INFO")
+    metadata = snapshot(info)
+    check("METADATA" in metadata, "DIST_METADATA")
+    headers = BytesParser().parsebytes((info/"METADATA").read_bytes(), headersonly=True)
+    check(not headers.defects and headers.get_all("Name") == [DISTRIBUTION]
+          and headers.get_all("Version") == [version], "DIST_METADATA")
     return dict(modules=actual, bytecode=sorted(k for k in members if k.endswith(".pyc")),
-                metadata=snapshot(site/"nexus_quant_research-1.0.8.dist-info"),
+                metadata=metadata,
                 launcher=sha((venv/"Scripts/nq-research.exe").read_bytes()))
 
 
@@ -292,7 +312,7 @@ class Public:
         self.base = self.user/"runtime"
         self.seq = 0
         self.receipt = dict(status="BLOCKED", stage="asset", commit=args.commit, commands=[],
-                            provenance="UNPUBLISHED_DEVELOPMENT_CANDIDATE", targetRelease="v1.0.9")
+                            provenance="UNPUBLISHED_RELEASE_CANDIDATE", expectedVersion=EXPECTED_VERSION)
         self.env = {k: v for k, v in os.environ.items() if k.upper() in
                     {"SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "PROCESSOR_ARCHITECTURE"}}
         self.env.update(TEMP=str(self.user/"tmp"), TMP=str(self.user/"tmp"), USERPROFILE=str(self.user),
@@ -323,18 +343,29 @@ class Public:
 
     def prepare(self):
         args = self.args
+        projected, _ = companion.plan(args.repo, args.commit)
+        keys = ("sourceCommit", "sourceTree", "sourceHash", "productVersion", "companionVersion")
+        self.receipt["projection"] = {k: projected[k] for k in keys}
+        self.version = release_version(projected)
+        check(args.zip.stat().st_size <= companion.MAX_ASSET, "ZIP_LIMIT")
+        self.receipt["archiveSha256"] = sha(args.zip.read_bytes())
         checked_archive(args.zip, args.sha256)
+        with zipfile.ZipFile(args.zip) as archive:
+            manifest = companion.read_json(archive.read("companion-manifest.json"))
+        self.receipt["archiveIdentity"] = {k: manifest.get(k) for k in keys}
+        check(self.receipt["archiveIdentity"] == self.receipt["projection"], "ARCHIVE_IDENTITY")
         builder = self.output/"validated"
         result = {}
         identity, production, lock = old.unpack(args, builder, result)
+        self.receipt.update(targetRelease=result["targetRelease"], companionVersion=result["companionVersion"])
+        check(identity == projected and result["targetRelease"] == "v"+identity["productVersion"]
+              and result["companionVersion"] == self.version, "RELEASE_BINDING")
         check((len(identity["files"]), len(production), len(result["workbenchContracts"])) == (51, 37, 13),
               "CLOSURE")
         check(identity["sourceHash"] == sha(canonical({k: v for k, v in identity.items()
               if k not in ("sourceHash", "schemaVersion")})), "SOURCE_HASH")
-        result["targetRelease"] = "v1.0.9"
         save(self.output/"mapping.json", dict(identity=identity, build=result))
-        self.receipt.update(archiveSha256=args.sha256, sourceTree=identity["sourceTree"],
-                            sourceHash=identity["sourceHash"], companionVersion=identity["companionVersion"],
+        self.receipt.update(sourceTree=identity["sourceTree"], sourceHash=identity["sourceHash"],
                             wheel=doc(builder/"companion-manifest.json")["pythonArtifactSha256"])
         self.receipt["stage"] = "isolation"
         self.user.mkdir()
@@ -382,9 +413,9 @@ else: raise SystemExit(3)
             help_result = response((setup/(entry+".out")).read_bytes(), 0, "workbench", "HELP", 0, [], "OFFLINE_CORPUS")
             check("workspace" in help_result["usage"], "HELP")
         probe = json.loads(self.run([self.python, "-I", "-c", PROBE]))
-        check(probe["tools"] == {x["name"]: x["version"] for x in initial}, "PIP_CHANGED")
         self.receipt["environment"] = probe
-        self.receipt["installation"] = installed(probe, self.venv, self.base, production)
+        check(probe["tools"] == {x["name"]: x["version"] for x in initial}, "PIP_CHANGED")
+        self.receipt["installation"] = installed(probe, self.venv, self.base, production, self.version)
         meta = self.receipt["installation"]["metadata"]
         with zipfile.ZipFile(self.bundle/"wheelhouse"/doc(builder/"companion-manifest.json")["pythonArtifact"]) as wh:
             static = {n.split("/")[-1]: sha(wh.read(n)) for n in wh.namelist()
@@ -606,9 +637,10 @@ else: raise SystemExit(3)
         self.assets()
         self.receipt["stage"] = "final"
         probe = json.loads(self.run([self.python, "-I", "-c", PROBE]))
+        self.receipt["finalEnvironment"] = probe
         self.observation()
         check(probe == self.receipt["environment"], "ENV_CHANGED")
-        check(installed(probe, self.venv, self.base, self.production) == self.receipt["installation"],
+        check(installed(probe, self.venv, self.base, self.production, self.version) == self.receipt["installation"],
               "INSTALLATION_CHANGED")
         self.receipt.update(status="PASS", stage="complete")
 
@@ -634,7 +666,8 @@ def main():
             check(blob == file.read_bytes(), "DRIVER_SOURCE " + key)
             pinned[key] = sha(blob)
         test.receipt["drivers"] = pinned
-        save(args.output/"plan.json", dict(commit=args.commit, drivers=pinned, archive=args.sha256,
+        save(args.output/"plan.json", dict(commit=args.commit, expectedVersion=EXPECTED_VERSION,
+             drivers=pinned, archive=args.sha256,
              python=sha(args.python.read_bytes()), pwsh=sha(args.pwsh.read_bytes()), cases=CASES,
              primary=[8, 48], cross=12, isolation="private CPython Lib observer, allowlisted environment"))
         test.execute()
