@@ -1,3 +1,9 @@
+## v1.0.9 发行候选（尚未发布）
+
+独立 Python Research Companion 新增个人事前设计和合成工作区。先用自设假设核算所需日数、缺口和功效，再用内置合成样例练习冻结协议、单次观察、关闭与只读复核。两条路径均不读取真实行情，不提供策略盈利或交易授权证明。
+
+Self-Hosted 沿用 PostgreSQL 16.15 和 Flyway V58。候选安装及从正式 v1.0.8 的升级资格待验证，具体范围见[安装说明](INSTALL.md)。
+
 ## v1.0.8 正式发行 · Offline Research Workbench
 
 独立 Python Research Companion 1.0.8 提供离线语料验证、协议冻结、受控探索切片、统计研究设计和合成复算。Self-Hosted 保持 PostgreSQL 16.15 / Flyway V58。两项策略研究均已关闭，未产生合格新策略。 [变更记录](CHANGELOG.md)
