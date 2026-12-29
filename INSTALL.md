@@ -1,10 +1,19 @@
-# NexusQuant 1.0.9 候选安装与升级（尚未发布）
+# NexusQuant 1.0.9 正式版安装与升级
 
-资格待验证。仅在隔离的 Windows 11 amd64 上使用候选。先用独立取得的 SHA-256 核对 ZIP，解压到新目录，核对 VERSION、来源提交与 package-amd64.env 的独立可信摘要。Self-Hosted 需要 Docker Desktop 已运行 Linux 容器并使用 containerd 镜像存储。新装使用包内 installers/install.ps1 和空安装根，首登改密后核对 status、doctor 与安全开关。
+在[v1.0.9 正式发行页](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9)选择 Windows Self-Hosted ZIP 和同名校验文件。先从可信渠道独立核对下列 SHA-256，再将原包解压到新目录，确认 VERSION 和来源提交 `10d1236e074c56f272d44f3a85dd066fad6de3c6`。升级命令使用 Manifest 信任值，不能传入 ZIP 摘要。
 
-普通升级只计划覆盖正式 v1.0.8/V58 至 1.0.9/V58，保持 PostgreSQL 16.15 镜像身份。停写并保留备份、旧包及配置。从原实例依次运行 check-update 和 update，两步均指定新包目录与可信 Manifest 摘要。核对版本、V58、健康和业务数据后再恢复使用。失败先核查自动恢复回执与挂起标记，避免重复更新。主动 rollback 会退回停写检查点，可能丢失其后的写入。
+| 核验对象 | SHA-256 |
+| --- | --- |
+| `NexusQuant-1.0.9-windows-amd64.zip` | `4b06f7397a61c9155cb2c69240f3838ba811ee64533e9bb6a7c4610a9c48f531` |
+| 升级用 `package-amd64.env` | `8a334e68a742acbaddba2e7abb7bde413b8b94a3bf22467acf12cf42e065e688` |
 
-Companion 单独解压，按包内 INSTALL.md 使用 CPython 3.11.9 x64 与 PowerShell 7.4 新建环境，离线安装锁定的两只 Wheel。先检查 pip check 与两个入口，再按该包随附的研究工具 README.md 运行个人设计、合成示例和新会话复核。以绑定具体 ZIP 的外部资格记录为准。
+已验证 Windows 11 amd64、Docker Desktop（运行 Linux 容器，使用 containerd 镜像存储）、PostgreSQL 16.15 和 Flyway V58。新装使用包内 `installers/install.ps1` 和空安装根，首登改密后核对 `status`、`doctor` 与安全开关。
+
+普通升级仅验证了从正式 v1.0.8/V58 非空实例升级到 v1.0.9/V58。先停写，保留备份、旧包及配置。在原实例依次运行 `check-update` 和 `update`，两步均指定新包目录与上表的 Manifest 信任值。失败时先检查自动恢复回执与挂起状态，避免重复更新。主动 `rollback` 会退回停写检查点，可能丢失此后的写入。核对版本、V58、健康状态和业务数据后再恢复使用。
+
+已验证备份恢复、主动回滚与升级失败自动恢复。134 张表的稳定内容一致。恢复后的原始结构文本比对未通过，独立复核确认 55 个约束和 6 个索引的表达式语义等价。另有两张运行表的四个时间字段发生变化。
+
+独立 Companion 请另行下载并核对 ZIP，按包内 INSTALL.md 在空目录安装两只锁定的 Wheel。已验证 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4.13 与 NumPy 2.3.5。先检查 `pip check` 与两个入口，再按包内研究工具 README.md 操作。两包中的候选措辞、资格字段和支持矩阵保留构建时状态，实际资格以发行页绑定同一字节的记录为准。
 
 # NexusQuant 1.0.8 正式版安装范围
 

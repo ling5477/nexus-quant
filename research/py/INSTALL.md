@@ -1,6 +1,8 @@
 # NexusQuant Python Research Companion 1.0.9
 
-本说明适用于1.0.9 发行候选，尚未发布，离线安装资格待验证。已发布的 v1.0.8 不含个人事前设计和独立合成入口。按独立取得的 ZIP SHA-256 和来源提交区分同名资产。清单映射未签名，包内 SHA256SUMS.txt 只能检测损坏。构建时 qualification=NOT_RUN，安装资格以绑定同一 ZIP 的外部报告为准。
+从[v1.0.9 正式发行页](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9)下载独立 Companion ZIP 和同名 `.sha256` 文件。已验证 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4.13、NumPy 2.3.5 下的全新离线安装。控制台与模块双入口共通过 96 项检查。v1.0.8 不含个人事前设计和独立合成入口。
+
+从可信渠道独立取得并核对 ZIP SHA-256 `56d25afb50e8c38c37e02d4566d458f648510272f29106d2f850372a905a7c89` 与来源提交 `10d1236e074c56f272d44f3a85dd066fad6de3c6`。来源映射未签名，包内 SHA256SUMS.txt 只能检测损坏。原包的候选说明与 `qualification=NOT_RUN` 记录构建时状态，实际安装资格以发行页绑定同一 ZIP 的外部记录为准。
 
 ## 从空目录安装
 
