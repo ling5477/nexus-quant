@@ -13,11 +13,11 @@ accepted_batch_status=ACCEPTED|CI_GREEN
 accepted_batch_implementation_commit=10d1236e074c56f272d44f3a85dd066fad6de3c6
 accepted_batch_acceptance_head=10d1236e074c56f272d44f3a85dd066fad6de3c6
 accepted_batch_ci_run=52270634584
-work_batch=NQ-V109-RELEASE-READINESS
+work_batch=NQ-V109-POST-RELEASE-CLOSEOUT
 work_batch_status=ACCEPTED|CI_GREEN
-work_batch_commit=10d1236e074c56f272d44f3a85dd066fad6de3c6
-work_batch_ci_run=52270634584
-next_action=NQ-V109-RELEASE
+work_batch_commit=9385a8542359df18825aca37e4d9088b30ed9145
+work_batch_ci_run=52438064765
+next_action=NQ-NEXT-VERSION-PLAN
 production_soak=COMPLETED
 kill_switch=ENGAGED
 live=DISABLED
@@ -33,7 +33,7 @@ nq-current-authority:end -->
 
 ## v1.0.9 正式发行
 
-[NexusQuant v1.0.9](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9) 于 2026-12-29 09:46:47（北京时间，UTC 01:46:47）正式公开，Release ID `501726952`，Latest，非草稿、非预发行。Flyway V58，发行后收口待合并。
+[NexusQuant v1.0.9](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9) 于 2026-12-29 09:46:47（北京时间，UTC 01:46:47）正式公开，Release ID `501726952`，Latest，非草稿、非预发行。Flyway V58。**V109 = RELEASED / CLOSED**。唯一后续入口为 `NQ-NEXT-VERSION-PLAN / NOT_STARTED`，仅作登记，尚未授权规划或开发。
 
 [发行资格](#v109-发行资格)绑定提交 Q `10d1236e074c56f272d44f3a85dd066fad6de3c6`。两包、三份校验文件与未签名来源映射均按原件发布。公开前认证下载与公开后匿名下载分别为 6/6，逐件与原件一致。匿名 API 初次限流，按服务端重置时间等待后复核通过。GitHub 自动生成的两种源码下载入口另计。
 
