@@ -1,6 +1,6 @@
 # NexusQuant Research Python
 
-本目录是 NexusQuant 的离线研究工具链子工程。Python 组件版本为 1.0.9，对应尚未发布的产品候选 v1.0.9。Windows amd64 / CPython 3.11 离线 Wheel 与依赖资格由准确候选报告绑定，其他 Python 版本的资格需另行验证。 [独立 Companion 安装](INSTALL.md)
+Python Research Companion 1.0.9 已在[v1.0.9 正式发行页](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9)提供独立下载。按[安装说明](INSTALL.md)核对 ZIP 和来源提交。已验证 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4.13 与 NumPy 2.3.5。原包内的候选措辞和资格字段保留构建时状态，实际范围见发行页。
 
 当前定位：
 
@@ -22,7 +22,9 @@
 
 ## 使用已安装的环境
 
-先按 ZIP 根目录 INSTALL.md 安装。以下公共示例适用于1.0.9 发行候选，已发布的 v1.0.8 不含这些入口。退出后仍从含 venv 的父目录打开 PowerShell 7.4，选择 console 或 module。输入一个已存在的本地空目录作为研究目录，必须在包、解释器和仓库外。复核时选原研究目录。每个会话的命令、退出码、原始输出和错误单独保存在安装父目录的 session 子目录中。不要把含个人假设的回执公开。
+先按 ZIP 根目录 INSTALL.md 安装。以下个人事前设计与独立合成示例适用于正式 v1.0.9，无需维护者历史资料。v1.0.8 不含这两个入口。退出后仍从含 venv 的父目录打开 PowerShell 7.4，选择 console 或 module。输入一个已存在的本地空目录作为研究目录，必须在包、解释器和仓库外。复核时选原研究目录。每个会话的命令、退出码、原始输出和错误单独保存在安装父目录的 session 子目录中。不要把含个人假设的回执公开。
+
+IID 的 `FEASIBLE`（0）仅表示在假设下未来样本容量足够。Constant 的 `INSUFFICIENT_EVIDENCE`（3）和 Overlap 的 `METHOD_NOT_APPLICABLE`（4）都是有效观察裁决。三例均按 `CLOSE_SYNTHETIC` 关闭，保留原裁决。结果不能证明真实市场有效性或策略盈利，也不授予交易权限。
 
 <!-- offline:session -->
 ```powershell

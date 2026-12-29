@@ -31,6 +31,29 @@ nq-current-authority:end -->
 
 `docs/current/STATUS.md` 是 NexusQuant 当前阶段状态的唯一 authority。其他 current 文档只能引用或解释本文件。
 
+## v1.0.9 正式发行
+
+[NexusQuant v1.0.9](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9) 于 2026-12-29 09:46:47（北京时间，UTC 01:46:47）正式公开，Release ID `501726952`，Latest，非草稿、非预发行。Flyway V58，发行后收口待合并。
+
+[发行资格](#v109-发行资格)绑定提交 Q `10d1236e074c56f272d44f3a85dd066fad6de3c6`。两包、三份校验文件与未签名来源映射均按原件发布。公开前认证下载与公开后匿名下载分别为 6/6，逐件与原件一致。匿名 API 初次限流，按服务端重置时间等待后复核通过。GitHub 自动生成的两种源码下载入口另计。
+
+| 附件 | Asset ID | 字节 | SHA-256 |
+| --- | ---: | ---: | --- |
+| `NexusQuant-1.0.9-provenance.json` | 962082424 | 15832 | `73f40812a54fcb34cc94e2b727febfa6d3b606b9bad2eaa93242f74b7db36b74` |
+| `NexusQuant-1.0.9-provenance.json.sha256` | 962082687 | 99 | `55e43dcae1870413740de005352c0fcf20166d1137ab7e347a05b768435bae8c` |
+| `NexusQuant-1.0.9-windows-amd64.zip` | 962075506 | 321790010 | `4b06f7397a61c9155cb2c69240f3838ba811ee64533e9bb6a7c4610a9c48f531` |
+| `NexusQuant-1.0.9-windows-amd64.zip.sha256` | 962081529 | 102 | `b98b6a8beda344df63938699b0f43b1262e93050b9a7f0c3b3eef4ef27e71d49` |
+| `NexusQuant-Python-Research-Companion-1.0.9-windows-amd64-py311.zip` | 962081778 | 13231647 | `56d25afb50e8c38c37e02d4566d458f648510272f29106d2f850372a905a7c89` |
+| `NexusQuant-Python-Research-Companion-1.0.9-windows-amd64-py311.zip.sha256` | 962082162 | 134 | `afd2418db0669ee94426820a8fa41f6e496f29a512c9921d164beeaf0d4f77bd` |
+
+发行分支 `release/1.0.9` 与附注标签 `v1.0.9`（对象 `ec7bea2fb8f88e91572816e2d326a283a456026d`）解引用后均指向无父快照 S `c57ea9a2fa749e97f138ed2836f14f3b4e6a698f`，树 `be2b05d336234ae67f249aa75215203c1e13988b`。S 仅含 Q 的 2,267 项 Self-Hosted 文件和原始 `.release-source.json`。独立 Companion 同样来自 Q，51 项含 37 个生产模块，保留 13 项工作台合同，未并入 S。
+
+- Self-Hosted 使用 Docker Desktop 的 containerd 镜像存储。升级用 Manifest 信任值见下方资格表。恢复后的原始结构文本比对仍为 FAILED，独立复核的语义等价与稳定内容对账另计。已核实的上游公开测试材料仅随原合格镜像保留，未用于运行认证。
+- 正式 Companion 双入口 96/96 通过，与 V109-03 的内部 1.0.8 候选分别验收。17 项依赖外部资料的研究检查仍未运行。个人设计与独立合成演练均无需维护者历史资料。IID 的 `FEASIBLE`（0）仅指假设下未来容量足够，另两例的有效裁决与关闭规则见[合成演练](#v109-独立合成研究与来源隔离)。
+- `UNSIGNED_RELEASE_SOURCE_MAPPING` 只提供来源映射。包内含 PostgreSQL SPDX，前后端 CycloneDX 仅为内部 CI 证据，未公开整包 SBOM。原件的候选措辞、资格字段和支持矩阵保留构建时状态，实际范围以绑定相同字节的发行记录为准。
+
+UTC 评价窗 `[2024-12-02, 2026-12-02)` 继续封存，新增真实市场标签和正式回测均为 0。策略盈利未证实，LIVE 禁用，紧急停止开关保持接合。
+
 ## V109 事前统计设计
 
 **V109-01 = ACCEPTED / CI_GREEN**。实现与验收提交均为 `1b76bd7fc10cfff8f4c6cbfa3f9a3942059042e6`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/51245437531) 第 1 次尝试 9/9 成功。研究测试 173 项通过、17 项因缺少外部资料跳过。[原实现 CI](https://github.com/ling5477/nexus-quant/actions/runs/51244670979) 在 Linux 类型检查中未能识别 Windows 专用接口。修正提交统一了 Windows 平台判断。
@@ -49,11 +72,11 @@ V109-01 仅评估用户申报的假设。V109-02 仅提供[固定合成演练](.
 
 未发布开发候选在 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4 下完成[全新离线安装](../../research/py/INSTALL.md)，使用 NumPy 2.3.5。控制台与模块双入口验证通过个人设计 8/8、合成研究 48/48、跨入口复核 12/12、旧用户兼容 28/28。另核对 130 条受测 Python 进程观察记录。整机物理断网和系统级全量活动为 `NOT_VERIFIED`。
 
-正式发行仍为 v1.0.8 / V58，已发布的包不含 V109-01 和 V109-02 新增入口。V109-03 的内部候选沿用 1.0.8，来源映射未签名。个人设计和合成裁决均不证明盈利或授权交易。评价窗继续封存，未新增正式回测。
+V109-03 验收时的正式版为 v1.0.8 / V58，该版发行包不含 V109-01 和 V109-02 新增入口。V109-03 的内部候选沿用 1.0.8，来源映射未签名。个人设计和合成裁决均不证明盈利或授权交易。评价窗继续封存，未新增正式回测。
 
 ## v1.0.9 发行资格
 
-**V109_RELEASE_READINESS = QUALIFIED_FOR_VERIFIED_SCOPE**。资格提交 `10d1236e074c56f272d44f3a85dd066fad6de3c6`，树 `0e9b4263877236fd14a05ec081b2aae8d8152bcb`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/52270634584) 首次运行 9/9 成功。两包与未签名来源映射各附一份独立校验文件，六件均已在本地锁定并通过独立审查，尚未发行。包内资格状态保持构建时原值。
+**V109_RELEASE_READINESS = QUALIFIED_FOR_VERIFIED_SCOPE**。资格提交 `10d1236e074c56f272d44f3a85dd066fad6de3c6`，树 `0e9b4263877236fd14a05ec081b2aae8d8152bcb`，[NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/52270634584) 首次运行 9/9 成功。两包与未签名来源映射各附一份独立校验文件，六件在准备阶段已于本地锁定并通过独立审查，当时尚未发行。包内资格状态保持构建时原值。
 
 | 候选 | SHA-256 |
 | --- | --- |
@@ -64,13 +87,13 @@ V109-01 仅评估用户申报的假设。V109-02 仅提供[固定合成演练](.
 
 Windows 11 amd64、Docker Desktop Linux 容器、PostgreSQL 16.15、Flyway V58 下，已验证全新安装、正式 v1.0.8/V58 非空普通升级、备份恢复、主动回滚及失败升级自动恢复。134 张表稳定内容一致。恢复后 55 个约束和 6 个索引的表达式写法等价，另有两张运行表的四个时间字段变化。复用上游镜像的测试材料未用于本轮运行认证。其他升级来源、平台与架构未取得资格。
 
-Companion 在 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4.13、NumPy 2.3.5 下离线全新安装，双入口个人设计 8/8、合成研究 48/48、跨入口复核 12/12、公开兼容 28/28。130 条观察仅覆盖受检 Python 进程。整机断网、跨版本与跨运行时复算未验证，未使用历史语料或原工作区。正式版仍为 v1.0.8，LIVE 禁用，紧急停止开关保持接合。
+Companion 在 Windows 11 amd64、CPython 3.11.9 x64、PowerShell 7.4.13、NumPy 2.3.5 下离线全新安装，双入口个人设计 8/8、合成研究 48/48、跨入口复核 12/12、公开兼容 28/28。130 条观察仅覆盖受检 Python 进程。整机断网、跨版本与跨运行时复算未验证，未使用历史语料或原工作区。准备阶段的正式版为 v1.0.8，LIVE 禁用，紧急停止开关保持接合。
 
-**V109_FEATURE_DEVELOPMENT = COMPLETE**。下一项为 `NQ-V109-RELEASE / NOT_STARTED`。[路线](ROADMAP.md)
+**V109_FEATURE_DEVELOPMENT = COMPLETE**。准备阶段登记的下一项为 `NQ-V109-RELEASE / NOT_STARTED`。[路线](ROADMAP.md)
 
 ## v1.0.8 正式发行
 
-[NexusQuant v1.0.8](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 于 2026-12-22 09:41:17（北京时间，UTC 01:41:17）公开，Release ID `492114565`，Latest，非草稿、非预发行。Flyway V58，资格仅限[下列实测范围](#v108-发行资格)。
+[NexusQuant v1.0.8](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8) 于 2026-12-22 09:41:17（北京时间，UTC 01:41:17）公开，Release ID `492114565`，当时为 Latest，非草稿、非预发行。Flyway V58，资格仅限[下列实测范围](#v108-发行资格)。
 
 **V108 = RELEASED / CLOSED**。发行事实提交 `0ff4043c472fb5be9e29c09e6313dc9d18136300` 的 [NQ CI Baseline](https://github.com/ling5477/nexus-quant/actions/runs/50960333024) 首次运行 9/9 成功。发行收口时登记的下一项为 `NQ-V109-PLAN / NOT_STARTED`。
 

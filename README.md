@@ -1,14 +1,17 @@
-## v1.0.9 发行候选（尚未发布）
+## v1.0.9 正式发行 · 个人事前设计与独立合成研究
 
-独立 Python Research Companion 新增个人事前设计和合成工作区。先用自设假设核算所需日数、缺口和功效，再用内置合成样例练习冻结协议、单次观察、关闭与只读复核。两条路径均不读取真实行情，不提供策略盈利或交易授权证明。
+从[v1.0.9 正式发行页](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.9)下载所需的 Windows amd64 ZIP 和同名 `.sha256` 文件，解压前用独立取得的摘要核对原包。
 
-Self-Hosted 沿用 PostgreSQL 16.15 和 Flyway V58。候选安装及从正式 v1.0.8 的升级资格待验证，具体范围见[安装说明](INSTALL.md)。
+- **只做离线研究**可单独下载 Python Research Companion（py311）。无需安装主系统或取得维护者的历史资料。先用自设假设估算所需日数、缺口和功效，再用内置合成样例练习冻结协议、单次观察、关闭与只读复核。
+- **安装主系统**请下载 Self-Hosted（`NexusQuant-1.0.9-windows-amd64.zip`）。已验证 Windows 11 amd64 全新安装和正式 v1.0.8/V58 非空实例的普通升级。PostgreSQL 16.15、Flyway V58 保持不变，详见[安装与回退说明](INSTALL.md)。
+
+包内的候选措辞及资格字段记录构建时状态，实际验证范围见发行页。个人设计与合成演练不读取真实行情，不能证明真实市场有效性或策略盈利，也不授予交易权限。LIVE 禁用，紧急停止开关保持接合。
 
 ## v1.0.8 正式发行 · Offline Research Workbench
 
 独立 Python Research Companion 1.0.8 提供离线语料验证、协议冻结、受控探索切片、统计研究设计和合成复算。Self-Hosted 保持 PostgreSQL 16.15 / Flyway V58。两项策略研究均已关闭，未产生合格新策略。 [变更记录](CHANGELOG.md)
 
-当前正式版为 [v1.0.8 / V58](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8)。发行页提供 Windows 安装包、独立 Companion 和校验摘要。[安装与升级范围](INSTALL.md) · [上一版 v1.0.7](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
+历史版本 [v1.0.8 / V58](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.8)。发行页提供 Windows 安装包、独立 Companion 和校验摘要。[安装与升级范围](INSTALL.md) · [上一版 v1.0.7](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.7)
 
 # NexusQuant
 
@@ -16,7 +19,7 @@ NexusQuant是面向OKX Spot的研究与模拟交易工作台。Java Control Plan
 
 ## v1.0.4正式发行
 
-以下功能、安装与研究说明保留 v1.0.4 的历史范围和原始失败记录。当前版请参阅上方 v1.0.8 发行与安装说明。
+以下功能、安装与研究说明保留 v1.0.4 的历史范围和原始失败记录。当前版请参阅上方 v1.0.9 发行与安装说明。
 
 [NexusQuant v1.0.4](https://github.com/ling5477/nexus-quant/releases/tag/v1.0.4)已于2026-11-02T12:37:58Z正式公开（Release ID431438991，非draft、非prerelease），Schema V52。v1.0.0～v1.0.4均RELEASED。固定Qualified Source=f5a24b5d9ac5c89dc7fbf6a53361f5d2b1a31bd0；本次或未来文档提交不替换它，不从最新dev重新构包冒充已发布资产。
 
